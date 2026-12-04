@@ -54,8 +54,10 @@ export default async function AgentsPage() {
         </div>
       </section>
 
-      {/* GRILLE AGENTS */}
-      <section className="pb-32">
+      {/* GRILLE AGENTS. overflow-x-clip : le halo flou de la grille d'attente
+          (-inset-8) dépassait du bord de l'écran sur mobile et faisait défiler
+          la page de côté. */}
+      <section className="overflow-x-clip pb-32">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           {agents.length === 0 ? (
             <EmptyAgents />
