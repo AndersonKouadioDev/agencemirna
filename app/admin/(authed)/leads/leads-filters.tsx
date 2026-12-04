@@ -46,6 +46,9 @@ export function LeadsFilters({
 
   function makeHref(patch: Record<string, string>) {
     const params = new URLSearchParams(searchParams.toString());
+    // Changer de filtre ramène à la première page : la page 7 des « Tous »
+    // n'existe pas forcément chez les « Qualifiés ».
+    params.delete("page");
     Object.entries(patch).forEach(([k, v]) => {
       if (v === "all" || !v) params.delete(k);
       else params.set(k, v);

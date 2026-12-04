@@ -12,7 +12,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/src/supabase/admin-auth";
 import { createClient } from "@/src/supabase/server";
 import { Card, CardContent } from "@/components/ui/card";
-import { getLeadStats, listLeadsAdmin } from "@/src/actions/admin/leads";
+import { getLeadStats, listLeadsPage } from "@/src/actions/admin/leads";
 import { cn } from "@/lib/utils";
 
 export const metadata = {
@@ -70,7 +70,8 @@ export default async function AdminDashboardPage() {
     safeCount("annonces"),
     safeCount("agents"),
     getLeadStats(),
-    listLeadsAdmin().then((all) => all.slice(0, 5)),
+    // Les 5 derniers seulement : inutile de charger toute la table.
+    listLeadsPage({ parPage: 5 }).then((r) => r.leads),
   ]);
 
   const firstName = admin.fullName?.split(" ")[0]?.trim();

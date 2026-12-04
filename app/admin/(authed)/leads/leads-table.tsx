@@ -19,7 +19,10 @@ import { cn } from "@/lib/utils";
 import {
   deleteLead,
   deleteLeads,
+  deleteLeadsDuFiltre,
   updateLeadsStatus,
+  updateLeadsStatusDuFiltre,
+  type LeadFilters,
   type LeadRow,
   type LeadStatus,
 } from "@/src/actions/admin/leads";
@@ -91,12 +94,24 @@ function avecMaj(e: React.ChangeEvent<HTMLInputElement>): boolean {
   return natif.shiftKey === true;
 }
 
-export function LeadsTable({ leads }: { leads: LeadRow[] }) {
+export function LeadsTable({
+  leads,
+  total,
+  filtre,
+}: {
+  /** Leads de la page affichée. */
+  leads: LeadRow[];
+  /** Nombre de leads du filtre, toutes pages confondues. */
+  total: number;
+  filtre: LeadFilters;
+}) {
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [selection, setSelection] = React.useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  // Sélection étendue à tous les leads du filtre, au-delà de la page affichée.
+  const [toutLeFiltre, setToutLeFiltre] = React.useState(false);
   const [actionGroupee, setActionGroupee] = React.useState(false);
   // Dernière case cochée : Maj + clic coche toute la plage jusqu'à elle.
   const ancre = React.useRef<number | null>(null);
@@ -110,11 +125,21 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
   const nb = selectionnes.length;
   const tousCoches = leads.length > 0 && nb === leads.length;
   const partiel = nb > 0 && !tousCoches;
+  // Agir sur tout un filtre n'est proposé que si un statut ou une source est
+  // choisi : sans filtre, cela viserait tous les leads de l'agence.
+  const filtreActif =
+    (!!filtre.status && filtre.status !== "all") ||
+    (!!filtre.source && filtre.source !== "all");
+  const etendre = tousCoches && filtreActif && total > leads.length;
+  const surToutLeFiltre = toutLeFiltre && etendre;
+  const nbVise = surToutLeFiltre ? total : nb;
 
   const basculer = React.useCallback(
     (index: number, plage: boolean) => {
       const depart = ancre.current;
       ancre.current = index;
+      // Toucher à une case ramène la sélection à la page affichée.
+      setToutLeFiltre(false);
       setSelection((avant) => {
         const apres = new Set(avant);
         const cible = leads[index];
@@ -138,11 +163,13 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
 
   function basculerTout() {
     ancre.current = null;
+    setToutLeFiltre(false);
     setSelection(tousCoches ? new Set() : new Set(leads.map((l) => l.id)));
   }
 
   function viderSelection() {
     ancre.current = null;
+    setToutLeFiltre(false);
     setSelection(new Set());
   }
 
@@ -168,13 +195,17 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
     if (nb === 0) return;
     if (
       !confirm(
-        `Supprimer définitivement ${pluriel(nb, "lead")} ? Action irréversible.`,
+        surToutLeFiltre
+          ? `Supprimer définitivement les ${total.toLocaleString("fr-FR")} leads de ce filtre, toutes pages confondues ? Action irréversible.`
+          : `Supprimer définitivement ${pluriel(nb, "lead")} ? Action irréversible.`,
       )
     ) {
       return;
     }
     setActionGroupee(true);
-    const res = await deleteLeads(selectionnes);
+    const res = surToutLeFiltre
+      ? await deleteLeadsDuFiltre(filtre)
+      : await deleteLeads(selectionnes);
     setActionGroupee(false);
     if (!res.ok) {
       alert(res.error);
@@ -186,8 +217,18 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
 
   async function changerStatutSelection(statut: LeadStatus) {
     if (nb === 0) return;
+    if (
+      surToutLeFiltre &&
+      !confirm(
+        `Passer les ${total.toLocaleString("fr-FR")} leads de ce filtre au statut « ${STATUS_META[statut]?.label ?? statut} » ?`,
+      )
+    ) {
+      return;
+    }
     setActionGroupee(true);
-    const res = await updateLeadsStatus(selectionnes, statut);
+    const res = surToutLeFiltre
+      ? await updateLeadsStatusDuFiltre(filtre, statut)
+      : await updateLeadsStatus(selectionnes, statut);
     setActionGroupee(false);
     if (!res.ok) {
       alert(res.error);
@@ -250,13 +291,31 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
           className="fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm shadow-2xl"
         >
           <span className="font-semibold text-secondary">
-            {pluriel(nb, "sélectionné")}
+            {surToutLeFiltre
+              ? `Les ${nbVise.toLocaleString("fr-FR")} leads du filtre`
+              : pluriel(nb, "sélectionné")}
           </span>
-          {tousCoches && leads.length >= 1000 && (
-            <span className="text-xs text-neutral-500">
-              (les 1000 affichés)
-            </span>
-          )}
+          {/* Toute la page est cochée et le filtre compte d'autres pages. */}
+          {etendre &&
+            (surToutLeFiltre ? (
+              <button
+                type="button"
+                onClick={() => setToutLeFiltre(false)}
+                disabled={actionGroupee}
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                Revenir à cette page ({nb})
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setToutLeFiltre(true)}
+                disabled={actionGroupee}
+                className="rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15"
+              >
+                Sélectionner les {total.toLocaleString("fr-FR")} du filtre
+              </button>
+            ))}
 
           <select
             value=""
