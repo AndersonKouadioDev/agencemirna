@@ -197,7 +197,14 @@ export default function DescriptionSection({
                    </span>
                  )}
                </div>
+               {/* Titre principal lu par Google : « Appartement Blanco 7A »
+                   plutôt que « Blanco 7A » seul. Le type reste masqué à
+                   l'écran, il est déjà affiché dans l'étiquette au-dessus. */}
                <h1 className="text-4xl md:text-5xl lg:text-6xl font-agate font-bold text-secondary leading-tight mb-2">
+                 {bien?.types_bien?.name &&
+                   !(bien?.name ?? "").toLowerCase().includes(bien.types_bien.name.toLowerCase()) && (
+                     <span className="sr-only">{bien.types_bien.name} </span>
+                   )}
                  {bien?.name}
                </h1>
                {/* Sans adresse, l'épingle seule laissait croire à un libellé

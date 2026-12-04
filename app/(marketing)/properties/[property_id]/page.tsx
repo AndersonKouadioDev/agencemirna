@@ -12,6 +12,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { BreadcrumbJsonLd } from "@/components/seo/structured-data";
 import AvisSection from "@/components/properties/[property_id]/avis-section";
+import { descriptionCourte } from "@/src/lib/seo";
 import { getAvisPublies } from "@/src/actions/avis";
 
 const SITE_URL =
@@ -82,11 +83,22 @@ export async function generateMetadata({
         prix.suffixe ? ` ${prix.suffixe}` : ""
       }`;
 
-  const titleParts = [type, bien.name, "à", ville].filter(Boolean);
-  const title = titleParts.join(" ");
+  // Certains biens portent déjà leur type ou leur ville dans leur nom
+  // (« Terrain à vendre à Mohamé… ») : les répéter donnait « Terrain Terrain
+  // à vendre à Mohamé… à Bonoua ».
+  const sansAccent = (v: string) =>
+    v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const nom = bien.name ?? "";
+  const nomPorteLeType = sansAccent(nom).includes(sansAccent(type));
+  const nomPorteLaVille = sansAccent(nom).includes(sansAccent(ville.split(/[-,]/)[0].trim()));
+  const title = [nomPorteLeType ? null : type, nom, nomPorteLaVille ? null : `à ${ville}`]
+    .filter(Boolean)
+    .join(" ");
 
   const descParts = [
-    `${type} à ${ville}`,
+    // Le nom du bien en tête : deux appartements semblables n'ont plus la
+    // même description.
+    nomPorteLeType ? `${nom}${nomPorteLaVille ? "" : ` à ${ville}`}` : `${type} ${nom} à ${ville}`,
     bien.chambre ? `${bien.chambre} chambre${bien.chambre > 1 ? "s" : ""}` : null,
     bien.salle_bains
       ? `${bien.salle_bains} salle${bien.salle_bains > 1 ? "s" : ""} de bain`
@@ -95,7 +107,13 @@ export async function generateMetadata({
     price,
     service ? `(${service})` : null,
   ].filter(Boolean);
-  const description = `${descParts.join(", ")}. Découvrez ce bien sur Agence Mirna, votre expert immobilier à Abidjan.`;
+  // Google coupe vers 160 caractères : la phrase d'invitation n'est gardée
+  // que si elle tient en entier.
+  const faits = `${descParts.join(", ")}.`;
+  const invitation = " Photos, carte et demande de visite sur Agence Mirna.";
+  const description = descriptionCourte(
+    faits.length + invitation.length <= 158 ? faits + invitation : faits,
+  );
 
   const url = `${SITE_URL}/properties/${property_id}`;
   const coverImage = bien.image

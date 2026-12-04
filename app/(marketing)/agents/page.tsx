@@ -16,13 +16,14 @@ import { Card, Chip } from "@heroui/react";
 import { Button } from "@/components/ui/button";
 import { getActiveAgents } from "@/src/actions/public";
 import { getSiteContact } from "@/src/lib/site-contact";
+import { avecPartage } from "@/src/lib/seo";
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Notre équipe",
   alternates: { canonical: "/agents" },
   description:
     "Rencontrez l'équipe d'Agence Mirna : conseillers et experts immobiliers à Abidjan.",
-};
+});
 
 export default async function AgentsPage() {
   // `contact` n'est pas consommé ici : c'est `EmptyAgents` qui le lit, et il

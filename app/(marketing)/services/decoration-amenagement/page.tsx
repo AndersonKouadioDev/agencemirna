@@ -3,14 +3,15 @@ import {  Palette,  LayoutPanelTop, CheckCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { avecPartage } from "@/src/lib/seo";
 
 export const dynamic = "force-static";
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Décoration d'intérieur & Aménagement à Abidjan",
   alternates: { canonical: "/services/decoration-amenagement" },
   description: "Aménagement et décoration sur-mesure pour sublimer vos espaces : design personnalisé, mobilier de créateurs et optimisation de l'espace.",
-};
+});
 
 export default function DecorationAmenagementPage() {
   return (

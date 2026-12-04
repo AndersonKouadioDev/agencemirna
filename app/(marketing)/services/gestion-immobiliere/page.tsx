@@ -3,10 +3,11 @@ import { Check, Shield, Search, TrendingUp, Key, FileText } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { avecPartage } from "@/src/lib/seo";
 
 export const dynamic = "force-static";
 
-export const metadata = {
+export const metadata = avecPartage({
   // « Gestion locative à Abidjan » est le titre de la page d'atterrissage
   // /gestion-locative-abidjan : deux pages au même titre se feraient
   // concurrence dans Google.
@@ -14,7 +15,7 @@ export const metadata = {
   alternates: { canonical: "/services/gestion-immobiliere" },
   description:
     "Confiez-nous la gestion de votre patrimoine immobilier : sélection des locataires, suivi comptable et garantie des loyers impayés.",
-};
+});
 
 export default function GestionImmobilierePage() {
   return (

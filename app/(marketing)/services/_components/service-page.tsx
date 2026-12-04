@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WHATSAPP_URL_PAR_DEFAUT } from "@/src/data/contact";
-import { BreadcrumbJsonLd } from "@/components/seo/structured-data";
+import { BreadcrumbJsonLd, ServiceJsonLd } from "@/components/seo/structured-data";
 import { ServiceIcon } from "../service-icon";
 import { ReactNode } from "react";
 import { STATIC_SERVICES } from "@/src/data/services";
@@ -41,6 +41,7 @@ export function ServicePageLayout({
           { name, url: `/services/${slug}` },
         ]}
       />
+      <ServiceJsonLd nom={name} description={shortDescription} url={`/services/${slug}`} />
 
       {/* 1. HERO IMMERSIF */}
       <section className="relative isolate overflow-hidden">

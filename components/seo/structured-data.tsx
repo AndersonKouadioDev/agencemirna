@@ -148,3 +148,135 @@ export function BreadcrumbJsonLd({ items }: { items: BreadcrumbItem[] }) {
     />
   );
 }
+
+// ============================================================================
+// Données structurées par type de page
+// ============================================================================
+
+/** Sérialisation sûre : un « < » dans un texte ne doit pas fermer la balise. */
+function ScriptJsonLd({ data }: { data: Record<string, unknown> }) {
+  return (
+    <script
+      type="application/ld+json"
+      // eslint-disable-next-line react/no-danger
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+      }}
+    />
+  );
+}
+
+const absolue = (url: string) => (url.startsWith("http") ? url : `${SITE_URL}${url}`);
+
+/** Questions et réponses visibles sur la page (FAQ, pages d'atterrissage). */
+export function FaqJsonLd({
+  questions,
+}: {
+  questions: { question: string; reponse: string }[];
+}) {
+  if (questions.length === 0) return null;
+  return (
+    <ScriptJsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: questions.map((q) => ({
+          "@type": "Question",
+          name: q.question,
+          acceptedAnswer: { "@type": "Answer", text: q.reponse },
+        })),
+      }}
+    />
+  );
+}
+
+/** Article de blog : titre, dates, image et éditeur, pour Google Actualités et Discover. */
+export function ArticleJsonLd({
+  titre,
+  description,
+  url,
+  image,
+  publieLe,
+  modifieLe,
+}: {
+  titre: string;
+  description?: string | null;
+  url: string;
+  image?: string | null;
+  publieLe?: string | null;
+  modifieLe?: string | null;
+}) {
+  return (
+    <ScriptJsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: titre.slice(0, 110),
+        description: description ?? undefined,
+        image: image ? [absolue(image)] : undefined,
+        datePublished: publieLe ?? undefined,
+        dateModified: modifieLe ?? publieLe ?? undefined,
+        mainEntityOfPage: absolue(url),
+        author: { "@type": "Organization", name: "Agence Mirna", url: SITE_URL },
+        publisher: {
+          "@type": "Organization",
+          name: "Agence Mirna",
+          logo: { "@type": "ImageObject", url: `${SITE_URL}/images/logo.png` },
+        },
+      }}
+    />
+  );
+}
+
+/** Service de l'agence (vente, gestion locative…), rattaché à l'agence et à Abidjan. */
+export function ServiceJsonLd({
+  nom,
+  description,
+  url,
+}: {
+  nom: string;
+  description: string;
+  url: string;
+}) {
+  return (
+    <ScriptJsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@type": "Service",
+        name: nom,
+        description,
+        url: absolue(url),
+        serviceType: nom,
+        areaServed: { "@type": "City", name: "Abidjan" },
+        provider: { "@id": `${SITE_URL}/#organization` },
+      }}
+    />
+  );
+}
+
+/** Liste des biens d'une page de catalogue : Google y lit les fiches à explorer. */
+export function ListeBiensJsonLd({
+  nom,
+  biens,
+}: {
+  nom: string;
+  biens: { id: string; name: string | null }[];
+}) {
+  if (biens.length === 0) return null;
+  return (
+    <ScriptJsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: nom,
+        numberOfItems: biens.length,
+        itemListElement: biens.slice(0, 50).map((b, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: `${SITE_URL}/properties/${b.id}`,
+          name: b.name ?? undefined,
+        })),
+      }}
+    />
+  );
+}

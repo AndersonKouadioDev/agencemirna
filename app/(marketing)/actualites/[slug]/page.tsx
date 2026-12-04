@@ -15,7 +15,8 @@ import {
   getArticleBySlug,
 } from "@/src/actions/public";
 import { normaliserUrlImage } from "@/src/lib/image-url";
-import { BreadcrumbJsonLd } from "@/components/seo/structured-data";
+import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/seo/structured-data";
+import { avecPartage, descriptionCourte } from "@/src/lib/seo";
 import { ArticleMarkdown } from "./article-markdown";
 import { EmplacementPub } from "@/components/publicites/emplacement-pub";
 import { ArticleSections, preparerSections } from "./article-sections";
@@ -37,12 +38,20 @@ export async function generateMetadata({
   const { slug } = await params;
   const article = await getArticleBySlug(slug);
   if (!article) return { title: "Article introuvable" };
-  return {
-    // Le modèle du layout ajoute déjà « | Agence Mirna ».
-    title: article.title,
-    description: article.excerpt ?? undefined,
-    alternates: { canonical: `/actualites/${slug}` },
-  };
+  const couverture = normaliserUrlImage(article.image);
+  return avecPartage(
+    {
+      // Le modèle du layout ajoute déjà « | Agence Mirna ».
+      title: article.title,
+      description: article.excerpt ? descriptionCourte(article.excerpt) : undefined,
+      alternates: { canonical: `/actualites/${slug}` },
+    },
+    {
+      type: "article",
+      image: couverture ? { url: couverture, alt: article.title } : null,
+      publieLe: article.published_at,
+    },
+  );
 }
 
 export default async function ArticlePage({
@@ -75,6 +84,13 @@ export default async function ArticlePage({
 
   return (
     <main className="bg-[#FAF5EE]">
+      <ArticleJsonLd
+        titre={article.title}
+        description={article.excerpt}
+        url={`/actualites/${article.slug}`}
+        image={couverture}
+        publieLe={article.published_at}
+      />
       <BreadcrumbJsonLd
         items={[
           { name: "Accueil", url: "/" },

@@ -13,6 +13,13 @@ const nextConfig = {
     // (un pnpm-lock.yaml dans le repo parent crée une ambiguïté)
     root: __dirname,
   },
+  async redirects() {
+    return [
+      // Les articles sont sous /actualites/<titre>, mais leur liste est /blog :
+      // l'adresse /actualites seule répondait 404.
+      { source: "/actualites", destination: "/blog", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [
       {

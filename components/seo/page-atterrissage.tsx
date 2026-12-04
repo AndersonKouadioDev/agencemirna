@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronDown, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PropertySection from "@/components/properties/property-section";
-import { BreadcrumbJsonLd } from "@/components/seo/structured-data";
+import { BreadcrumbJsonLd, FaqJsonLd, ListeBiensJsonLd } from "@/components/seo/structured-data";
 import { getAllBiens, type BienPublicRow } from "@/src/actions/bien.actions";
 import { getSiteContact } from "@/src/lib/site-contact";
 import {
@@ -47,27 +47,6 @@ export function metadataPageSeo(page: PageSeo): Metadata {
 
 const resoudre = (t: TexteDynamique, stats: StatsBiens) =>
   typeof t === "function" ? t(stats) : t;
-
-function FaqJsonLd({ faq }: { faq: { question: string; reponse: string }[] }) {
-  const data = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faq.map((f) => ({
-      "@type": "Question",
-      name: f.question,
-      acceptedAnswer: { "@type": "Answer", text: f.reponse },
-    })),
-  };
-  return (
-    <script
-      type="application/ld+json"
-      // eslint-disable-next-line react/no-danger
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
-      }}
-    />
-  );
-}
 
 export async function PageAtterrissage({ page }: { page: PageSeo }) {
   const [tousLesBiens, contact] = await Promise.all([
@@ -150,7 +129,8 @@ export function ContenuPageAtterrissage({
           { name: page.h1, url: `/${page.slug}` },
         ]}
       />
-      <FaqJsonLd faq={faq} />
+      <FaqJsonLd questions={faq} />
+      <ListeBiensJsonLd nom={page.biens.titre} biens={principaux} />
 
       {/* Bandeau */}
       <section className="relative isolate overflow-hidden">

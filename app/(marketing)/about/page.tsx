@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import AdresseSection from "@/components/adresse-section";
 import DescriptionSection from "@/components/about/description-section";
 import HeroSection from "@/components/about/hero-section";
@@ -11,13 +10,15 @@ import AboutServicesSection from "@/components/about/services-section";
 import BlogSection from "@/components/landing/blog-section";
 import CommoditiesSection from "@/components/landing/commodities-section";
 import FAQSection from "@/components/landing/faq-section";
+import { avecPartage } from "@/src/lib/seo";
+import { BreadcrumbJsonLd, OrganizationJsonLd } from "@/components/seo/structured-data";
 
-export const metadata: Metadata = {
+export const metadata = avecPartage({
   title: "À propos de l'agence",
   description:
     "Agence Mirna, agence immobilière à Marcory Zone 4 (Abidjan) : vente, location meublée, gestion locative et construction. Découvrez notre histoire, notre équipe et nos valeurs.",
   alternates: { canonical: "/about" },
-};
+});
 
 /**
  * Page /about enrichie : réceptacle des sections "détail" déplacées
@@ -42,6 +43,13 @@ export const metadata: Metadata = {
 export default async function Page() {
   return (
     <>
+      <OrganizationJsonLd />
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Accueil", url: "/" },
+          { name: "À propos", url: "/about" },
+        ]}
+      />
       <HeroSection />
       <AboutSection />
       <MotGeranteSection />

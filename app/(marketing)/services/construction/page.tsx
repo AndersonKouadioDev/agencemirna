@@ -3,14 +3,15 @@ import {  PenTool, FileCheck2, Clock, CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { avecPartage } from "@/src/lib/seo";
 
 export const dynamic = "force-static";
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Construction & Maîtrise d'œuvre à Abidjan",
   alternates: { canonical: "/services/construction" },
   description: "De la conception à la remise des clés : expertise technique, suivi de chantier et respect des délais pour vos projets de construction à Abidjan.",
-};
+});
 
 export default function ConstructionPage() {
   return (

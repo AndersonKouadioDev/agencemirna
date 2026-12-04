@@ -5,14 +5,15 @@ import { STATIC_SERVICES } from "@/src/data/services";
 import { WHATSAPP_URL_PAR_DEFAUT } from "@/src/data/contact";
 import { EmplacementPub } from "@/components/publicites/emplacement-pub";
 import { AnimatedServices } from "./_components/animated-services";
+import { avecPartage } from "@/src/lib/seo";
 
 export const dynamic = "force-static";
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Nos services",
   alternates: { canonical: "/services" },
   description: "Vente, gestion immobilière, location meublée, décoration, construction, promotion : tous nos services à Abidjan.",
-};
+});
 
 export default function ServicesHubPage() {
   const services = STATIC_SERVICES;

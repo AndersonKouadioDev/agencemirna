@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { EmplacementPub } from "@/components/publicites/emplacement-pub";
 import FeaturedPropertiesServer from "@/components/landing/featured-properties-server";
 import HeroSection from "@/components/landing/hero-section";
@@ -17,11 +16,12 @@ import {
   OrganizationJsonLd,
   WebsiteJsonLd,
 } from "@/components/seo/structured-data";
+import { avecPartage } from "@/src/lib/seo";
 
 // L'accueil garde le titre du layout ; il déclare seulement son adresse canonique.
-export const metadata: Metadata = {
+export const metadata = avecPartage({
   alternates: { canonical: "/" },
-};
+});
 
 export default async function Page() {
   const [communes, quartiers, refData, testimonials, contact, facettes] =

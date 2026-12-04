@@ -5,14 +5,15 @@ import { Megaphone, Sparkles, BellRing } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmplacementPub } from "@/components/publicites/emplacement-pub";
 import { AnnoncesGrid } from "./_components/annonces-grid";
+import { avecPartage } from "@/src/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Annonces & promotions",
   alternates: { canonical: "/annonces" },
   description: "Découvrez nos offres exclusives, nos promotions en cours et nos dernières nouveautés.",
-};
+});
 
 export default async function AnnoncesPage() {
   const annonces = await getActiveAnnonces();

@@ -5,6 +5,7 @@ import { EmplacementPub } from "@/components/publicites/emplacement-pub";
 import { getActiveArticles } from "@/src/actions/public";
 import { normaliserUrlImage } from "@/src/lib/image-url";
 import { BreadcrumbJsonLd } from "@/components/seo/structured-data";
+import { avecPartage } from "@/src/lib/seo";
 
 /**
  * Page publique /blog : liste complète des articles publiés.
@@ -16,12 +17,12 @@ import { BreadcrumbJsonLd } from "@/components/seo/structured-data";
  * morts. On assume désormais l'état vide, avec un renvoi vers le contact.
  */
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Blog",
   alternates: { canonical: "/blog" },
   description:
     "Conseils, guides et actualités du marché immobilier à Abidjan par les experts d'Agence Mirna.",
-};
+});
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("fr-FR", {

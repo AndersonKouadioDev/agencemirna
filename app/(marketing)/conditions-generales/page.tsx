@@ -1,10 +1,10 @@
-import { Metadata } from "next";
+import { avecPartage } from "@/src/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = avecPartage({
   title: "Conditions générales",
   alternates: { canonical: "/conditions-generales" },
   description: "Conditions générales de vente et d'utilisation",
-};
+});
 
 export default function ConditionsGeneralesPage() {
   return (

@@ -3,15 +3,16 @@ import {   Briefcase, MapPin, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { avecPartage } from "@/src/lib/seo";
 
 export const dynamic = "force-static";
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Location meublée à Abidjan",
   alternates: { canonical: "/services/location-meublee" },
   description:
     "Appartements et villas meublés prêts à vivre, pour de courtes ou longues durées : biens équipés, conciergerie et flexibilité de durée.",
-};
+});
 
 export default function LocationMeubleePage() {
   return (

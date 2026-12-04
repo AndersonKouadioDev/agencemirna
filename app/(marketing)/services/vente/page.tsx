@@ -3,15 +3,16 @@ import { Check, TrendingUp, Camera,  Target, ShieldCheck, ArrowRight, Home } fro
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { avecPartage } from "@/src/lib/seo";
 
 export const dynamic = "force-static";
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Vente de biens immobiliers à Abidjan",
   alternates: { canonical: "/services/vente" },
   description:
     "Achat et vente de villas, terrains et appartements haut de gamme à Abidjan : estimation précise, visibilité maximale et accompagnement juridique.",
-};
+});
 
 export default function VentePage() {
   return (

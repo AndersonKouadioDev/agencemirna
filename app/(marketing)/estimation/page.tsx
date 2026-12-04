@@ -1,13 +1,14 @@
 import { Calculator, CheckCircle2, Clock, ShieldCheck } from "lucide-react";
 import { EstimationForm } from "./estimation-form";
 import { getSiteContact } from "@/src/lib/site-contact";
+import { avecPartage } from "@/src/lib/seo";
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Estimation gratuite de votre bien",
   alternates: { canonical: "/estimation" },
   description:
     "Obtenez une estimation gratuite et argumentée de votre bien à Abidjan sous 24h ouvrées. Marché local, comparables, prix de vente ou de location.",
-};
+});
 
 const REASONS = [
   {

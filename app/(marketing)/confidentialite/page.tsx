@@ -1,10 +1,10 @@
-import { Metadata } from "next";
+import { avecPartage } from "@/src/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = avecPartage({
   title: "Politique de confidentialité",
   alternates: { canonical: "/confidentialite" },
   description: "Protection de vos données personnelles",
-};
+});
 
 export default function ConfidentialitePage() {
   return (

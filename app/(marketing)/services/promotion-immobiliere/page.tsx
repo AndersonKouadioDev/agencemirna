@@ -3,14 +3,15 @@ import {  PieChart, Shield,  MapPin, Sparkles, Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { avecPartage } from "@/src/lib/seo";
 
 export const dynamic = "force-static";
 
-export const metadata = {
+export const metadata = avecPartage({
   title: "Promotion immobilière et programmes neufs",
   alternates: { canonical: "/services/promotion-immobiliere" },
   description: "Développement de projets immobiliers résidentiels et commerciaux à Abidjan : emplacements de choix, architecture moderne et normes environnementales.",
-};
+});
 
 export default function PromotionImmobilierePage() {
   return (

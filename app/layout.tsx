@@ -109,11 +109,13 @@ export const metadata: Metadata = {
   },
   category: "Immobilier",
   verification: {
-    google:
-      "google-site-verification=fFyjcvBvLd5IQC3thbjB7iTjZ9vdurwAWMCIyH_O-UE",
+    // Le jeton seul : préfixé de « google-site-verification= », la balise
+    // rendue était invalide et Search Console ne pouvait pas vérifier le site.
+    google: "fFyjcvBvLd5IQC3thbjB7iTjZ9vdurwAWMCIyH_O-UE",
     yandex: "42c2b5a41dd6bade",
     other: {
-      bing: "0C95FF49E95D55275C93B0A21CA0A039",
+      // Nom attendu par Bing Webmaster Tools (« bing » n'est pas reconnu).
+      "msvalidate.01": "0C95FF49E95D55275C93B0A21CA0A039",
     },
   },
   other: {
@@ -127,8 +129,10 @@ export const metadata: Metadata = {
     "og:email": DEFAULT_SITE_CONTACT.email,
     "og:latitude": "5.284599",
     "og:longitude": "-3.974556",
+    // Même adresse que les données structurées de l'agence : deux adresses
+    // différentes brouillent le référencement local.
     "og:street-address":
-      "Marcory Zone 4, Rue du 7 décembre | Abidjan Côte d'Ivoire",
+      "1er étage de l'immeuble Fawaz, Rue Pierre Marie et Currie, Marcory Zone 4",
     "og:locality": "Abidjan",
     "og:region": "Côte d'Ivoire",
     "og:postal-code": "22 BP 1022 Abidjan 22",

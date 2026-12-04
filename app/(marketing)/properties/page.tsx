@@ -1,18 +1,19 @@
-import type { Metadata } from "next";
 import { EmplacementPub } from "@/components/publicites/emplacement-pub";
 import HeroSection from "@/components/properties/hero-section";
 import ListPropertiesSection from "@/components/properties/list-properties-section";
 import { getAllBiens } from "@/src/actions/bien.actions";
 import { getBienReferenceData, listCommunesPublic, getActiveQuartiers, getCatalogueFacettes } from "@/src/actions/public";
+import { avecPartage } from "@/src/lib/seo";
+import { BreadcrumbJsonLd, ListeBiensJsonLd } from "@/components/seo/structured-data";
 
 // Une seule adresse canonique pour le catalogue : les variantes filtrées
 // (?type=, ?commune=…) ne doivent pas concurrencer la page principale.
-export const metadata: Metadata = {
+export const metadata = avecPartage({
   title: "Biens immobiliers à Abidjan : location et vente",
   description:
     "Appartements meublés, studios, villas, terrains et bureaux à Abidjan : parcourez les biens de l'Agence Mirna à la location et à la vente, avec photos, prix et localisation.",
   alternates: { canonical: "/properties" },
-};
+});
 
 const norm = (v: unknown) =>
   String(v ?? "")
@@ -80,6 +81,13 @@ export default async function Page({
 
   return (
     <>
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Accueil", url: "/" },
+          { name: "Biens", url: "/properties" },
+        ]}
+      />
+      <ListeBiensJsonLd nom="Biens immobiliers à Abidjan" biens={biens ?? []} />
       <HeroSection />
       <EmplacementPub cle="catalogue-haut" className="container mx-auto px-4 md:px-8 pt-8" />
       <ListPropertiesSection
