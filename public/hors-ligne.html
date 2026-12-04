@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<!--
+  Page servie par le service worker (public/sw.js) quand il n'y a pas de réseau
+  et que la page demandée n'a jamais été ouverte sur l'appareil.
+  Volontairement autonome (styles en ligne, aucun script Next) : une page Next
+  aurait besoin de fichiers JavaScript qui ne sont pas forcément en cache, et
+  afficherait une erreur au lieu de ce message.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#FAF5EE" />
+    <title>Pas de connexion | Agence Mirna</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+      body {
+        display: flex;
+        min-height: 100vh;
+        min-height: 100dvh;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #faf5ee;
+        color: #1b3c35;
+        font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 22rem;
+        text-align: center;
+      }
+      img {
+        display: block;
+        margin: 0 auto;
+        border-radius: 16px;
+      }
+      h1 {
+        margin: 24px 0 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      p {
+        margin: 8px 0 0;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: #736b62;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 24px;
+        padding: 0 20px;
+        height: 44px;
+        border: 0;
+        border-radius: 9999px;
+        background: #e5a23a;
+        color: #171717;
+        font: inherit;
+        font-size: 0.875rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #d9952c;
+      }
+      button:focus-visible {
+        outline: 2px solid #c4831f;
+        outline-offset: 2px;
+      }
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" width="64" height="64" />
+      <h1>Pas de connexion</h1>
+      <p>
+        Cette page n'a pas encore été ouverte sur cet appareil. Les états des lieux commencés restent
+        enregistrés sur la tablette et partent dès le retour du réseau.
+      </p>
+      <button type="button" onclick="location.reload()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+        Réessayer
+      </button>
+    </main>
+    <script>
+      // Le réseau revient : on recharge la page demandée.
+      window.addEventListener("online", function () {
+        location.reload();
+      });
+    </script>
+  </body>
+</html>

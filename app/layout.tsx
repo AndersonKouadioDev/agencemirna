@@ -10,6 +10,7 @@ import { GoogleTagManager, GoogleAnalytics } from "@next/third-parties/google";
 import Script from "next/script";
 import { SuiviClics } from "@/components/suivi-clics";
 import { CaptureProvenance } from "@/components/capture-provenance";
+import { EnregistrementPwa } from "@/components/enregistrement-pwa";
 import { SCRIPT_CONSENTEMENT_DEFAUT } from "@/src/lib/consentement";
 
 // Roboto est embarquée dans le site (fichiers dans app/fonts, licence OFL)
@@ -43,6 +44,9 @@ export const metadata: Metadata = {
     icon: "/favicon.ico",
     apple: "/apple-icon.png",
   },
+  // Installable sur l'écran d'accueil (manifeste : app/manifest.ts).
+  appleWebApp: { capable: true, title: "Mirna", statusBarStyle: "default" },
+  applicationName: "Agence Mirna",
   referrer: "origin-when-cross-origin",
   keywords: [
     "Immobilier Abidjan",
@@ -180,6 +184,7 @@ export default function RootLayout({
         <GoogleAnalytics gaId="G-C5RY1GRYG1" />
         <SuiviClics />
         <CaptureProvenance />
+        <EnregistrementPwa />
 
         <Providers>
           {children}

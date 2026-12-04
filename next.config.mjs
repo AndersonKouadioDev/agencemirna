@@ -13,6 +13,19 @@ const nextConfig = {
     // (un pnpm-lock.yaml dans le repo parent crée une ambiguïté)
     root: __dirname,
   },
+  async headers() {
+    return [
+      {
+        // Service worker : toujours relu, sinon une ancienne version resterait
+        // installée sur les appareils.
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       // Les articles sont sous /actualites/<titre>, mais leur liste est /blog :
