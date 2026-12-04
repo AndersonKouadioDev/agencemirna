@@ -319,7 +319,7 @@ export function LeadsTable({
         <div
           role="toolbar"
           aria-label="Actions sur la sélection"
-          className="fixed bottom-24 left-1/2 z-40 flex w-max xl:bottom-6 max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm shadow-2xl"
+          className="fixed bottom-[calc(var(--hauteur-nav-bas,0px)+1rem)] left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm shadow-2xl"
         >
           <span className="font-semibold text-secondary">
             {surToutLeFiltre
