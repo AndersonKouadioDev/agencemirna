@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { FileDown, LogOut, Loader2, Mail, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@heroui/react";
 import { envoyerEdlParEmail, supprimerEdl } from "@/src/actions/admin/etats-des-lieux";
 import type { EtatDesLieux } from "@/src/lib/etat-des-lieux";
 
@@ -49,38 +49,44 @@ export function ActionsEdl({ edl }: { edl: EtatDesLieux }) {
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button asChild>
-        <a href={`/admin/etats-des-lieux/${edl.id}/pdf`} target="_blank" rel="noopener noreferrer">
-          <FileDown className="h-4 w-4" />
-          Télécharger le PDF
-        </a>
-      </Button>
-      <Button
-        variant="outline"
-        onClick={envoyer}
-        disabled={!!enCours || destinataires.length === 0}
-        title={destinataires.length === 0 ? "Aucune adresse e-mail renseignée" : undefined}
+    <div className="flex flex-wrap items-center gap-2">
+      {/* Liens habillés en boutons HeroUI (classes BEM du thème). */}
+      <a
+        href={`/admin/etats-des-lieux/${edl.id}/pdf`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="button button--primary button--md"
       >
-        {enCours === "envoi" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+        <FileDown />
+        Télécharger le PDF
+      </a>
+      <Button
+        variant="secondary"
+        onPress={() => void envoyer()}
+        isDisabled={!!enCours || destinataires.length === 0}
+        aria-label={destinataires.length === 0 ? "Envoyer par e-mail (aucune adresse renseignée)" : undefined}
+      >
+        {enCours === "envoi" ? <Loader2 className="animate-spin" /> : <Mail />}
         {edl.envoye_le ? "Renvoyer par e-mail" : "Envoyer par e-mail"}
       </Button>
       {edl.type === "entree" && (
-        <Button variant="outline" asChild>
-          <Link href={`/admin/etats-des-lieux/nouveau?bien=${edl.bien_id}&entree=${edl.id}`}>
-            <LogOut className="h-4 w-4" />
-            Faire l&apos;état des lieux de sortie
-          </Link>
-        </Button>
+        <Link
+          href={`/admin/etats-des-lieux/nouveau?bien=${edl.bien_id}&entree=${edl.id}`}
+          className="button button--secondary button--md"
+        >
+          <LogOut />
+          Faire l&apos;état des lieux de sortie
+        </Link>
       )}
       <Button
-        variant="outline"
-        onClick={supprimer}
-        disabled={!!enCours}
-        className="hover:bg-red-50 hover:text-red-600"
+        isIconOnly
+        variant="ghost"
+        onPress={() => void supprimer()}
+        isDisabled={!!enCours}
+        className="text-muted hover:text-danger"
         aria-label="Supprimer l'état des lieux"
       >
-        {enCours === "suppression" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+        {enCours === "suppression" ? <Loader2 className="animate-spin" /> : <Trash2 />}
       </Button>
     </div>
   );

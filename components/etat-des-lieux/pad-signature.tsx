@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Button } from "@heroui/react";
 import { Eraser } from "lucide-react";
 
 /**
@@ -81,16 +82,12 @@ export function PadSignature({
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-sm font-semibold text-secondary">{libelle}</span>
-        <button
-          type="button"
-          onClick={effacer}
-          className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-red-600"
-        >
-          <Eraser className="h-3.5 w-3.5" />
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-sm font-medium text-foreground">{libelle}</span>
+        <Button size="sm" variant="ghost" onPress={effacer} isDisabled={vide} className="text-muted">
+          <Eraser />
           Effacer
-        </button>
+        </Button>
       </div>
       <div className="relative">
         <canvas
@@ -99,11 +96,11 @@ export function PadSignature({
           onPointerMove={trace}
           onPointerUp={fin}
           onPointerCancel={fin}
-          className="h-44 w-full touch-none rounded-xl border-2 border-dashed border-stone-300 bg-white"
+          className="h-44 w-full touch-none rounded-2xl border border-border bg-white shadow-field"
           aria-label={`Zone de signature : ${libelle}`}
         />
         {vide && (
-          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-stone-400">
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted">
             Signez ici avec le doigt ou le stylet
           </span>
         )}

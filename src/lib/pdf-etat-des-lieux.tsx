@@ -131,6 +131,11 @@ function DocumentEdl({
           <View>
             <Text style={s.titre}>{titre}</Text>
             <Text style={[s.petit, { textAlign: "right" }]}>Établi le {dateLongue(edl.date_edl)}</Text>
+            {edl.statut !== "signe" && (
+              <Text style={[s.petit, { textAlign: "right", color: C.rouge, fontFamily: "Helvetica-Bold" }]}>
+                APERÇU AVANT SIGNATURE : DOCUMENT NON VALABLE
+              </Text>
+            )}
           </View>
         </View>
 

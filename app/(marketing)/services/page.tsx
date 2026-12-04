@@ -60,7 +60,7 @@ export default function ServicesHubPage() {
 
       {/* CTA FINAL */}
       <section className="relative py-32 bg-secondary text-white overflow-hidden">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "radial-gradient(circle at 30% 50%, hsl(var(--primary)) 0, transparent 50%)" }} />
+        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "radial-gradient(circle at 30% 50%, var(--primary) 0, transparent 50%)" }} />
         
         <div className="relative mx-auto max-w-4xl px-6 lg:px-8 text-center">
           <h2 className="font-agate text-4xl sm:text-5xl md:text-6xl font-bold leading-tight mb-6">

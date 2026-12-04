@@ -24,15 +24,15 @@ export default async function EdlPage(props: { params: Promise<{ id: string }> }
       <div>
         <Link
           href="/admin/etats-des-lieux"
-          className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-primary mb-3"
+          className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           États des lieux
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight">
           {libelleType(edl.type)} · {edl.bien?.name ?? "Logement"}
         </h1>
-        <p className="text-sm text-neutral-500 mt-1">
+        <p className="mt-1 text-sm text-muted">
           {edl.statut === "signe"
             ? `Signé le ${dateLongue(edl.signe_le ?? edl.updated_at)}${edl.envoye_le ? ` · envoyé par e-mail le ${dateLongue(edl.envoye_le)}` : ""}`
             : "En cours de saisie : tout est enregistré automatiquement."}
