@@ -63,7 +63,13 @@ export async function getEdl(id: string): Promise<EtatDesLieux | null> {
   return (data as unknown as EtatDesLieux) ?? null;
 }
 
-export type BienEdl = { id: string; name: string | null; chambre: number | null };
+export type BienEdl = {
+  id: string;
+  name: string | null;
+  chambre: number | null;
+  image: string | null;
+  ville_commune: string | null;
+};
 
 export async function listBiensEdl(): Promise<BienEdl[]> {
   const admin = await getAdminUser();
@@ -71,7 +77,7 @@ export async function listBiensEdl(): Promise<BienEdl[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("biens")
-    .select("id, name, chambre")
+    .select("id, name, chambre, image, ville_commune")
     .eq("is_active", true)
     .order("name", { ascending: true });
   return (data ?? []) as BienEdl[];
@@ -145,7 +151,14 @@ export async function creerEdl(input: {
 
   if (error || !data) {
     console.error("creerEdl error:", error);
-    return { ok: false, error: error?.message ?? "Création impossible." };
+    // Ni erreur ni ligne créée : l'API ne connaît pas la table (migration
+    // 0030 non exécutée). On le dit, au lieu d'un « création impossible ».
+    return {
+      ok: false,
+      error:
+        error?.message ??
+        "La table des états des lieux n'existe pas encore dans la base : exécutez la migration 0030_etats_des_lieux.sql dans Supabase (SQL Editor), puis réessayez.",
+    };
   }
   revalidatePath("/admin/etats-des-lieux");
   return { ok: true, data: data.id as string };

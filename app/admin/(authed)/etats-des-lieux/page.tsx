@@ -1,13 +1,18 @@
 import Link from "next/link";
-import { ClipboardList, Plus } from "lucide-react";
+import { ArrowRight, ClipboardList, Plus } from "lucide-react";
 import { listEdl } from "@/src/actions/admin/etats-des-lieux";
 import { dateLongue, libelleType } from "@/src/lib/etat-des-lieux";
 import { cn } from "@/lib/utils";
+import { tableAbsente } from "@/src/lib/tables-disponibles";
+import { MigrationManquante } from "@/components/admin/migration-manquante";
 
 export const metadata = { title: "États des lieux" };
 
 export default async function EtatsDesLieuxPage() {
-  const liste = await listEdl();
+  const [liste, migrationManquante] = await Promise.all([
+    listEdl(),
+    tableAbsente("etats_des_lieux"),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -29,7 +34,9 @@ export default async function EtatsDesLieuxPage() {
         </Link>
       </div>
 
-      {liste.length === 0 ? (
+      {migrationManquante ? (
+        <MigrationManquante fonction="États des lieux" fichier="0030_etats_des_lieux.sql" />
+      ) : liste.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center">
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary mb-4">
             <ClipboardList className="h-5 w-5" />
@@ -41,45 +48,38 @@ export default async function EtatsDesLieuxPage() {
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-stone-50 text-xs uppercase tracking-wider text-neutral-500">
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold">Logement</th>
-                <th className="px-4 py-3 text-left font-semibold">Type</th>
-                <th className="px-4 py-3 text-left font-semibold">Locataire</th>
-                <th className="px-4 py-3 text-left font-semibold">Date</th>
-                <th className="px-4 py-3 text-left font-semibold">Statut</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {liste.map((e) => (
-                <tr key={e.id} className="hover:bg-stone-50">
-                  <td className="px-4 py-3">
-                    <Link href={`/admin/etats-des-lieux/${e.id}`} className="font-medium text-secondary hover:text-primary">
-                      {e.bien?.name ?? "Logement"}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">{libelleType(e.type)}</td>
-                  <td className="px-4 py-3">{e.locataire_nom || <span className="italic text-neutral-400">à renseigner</span>}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{dateLongue(e.date_edl)}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={cn(
-                        "inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold",
-                        e.statut === "signe"
-                          ? "border-green-200 bg-green-50 text-green-700"
-                          : "border-amber-200 bg-amber-50 text-amber-700",
-                      )}
-                    >
-                      {e.statut === "signe" ? (e.envoye_le ? "Signé · envoyé" : "Signé") : "En cours de saisie"}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        // Lignes entièrement cliquables, empilées sur petit écran : un tableau
+        // à colonnes fixes y débordait et coupait ses dernières colonnes.
+        <ul className="space-y-2">
+          {liste.map((e) => (
+            <li key={e.id}>
+              <Link
+                href={`/admin/etats-des-lieux/${e.id}`}
+                className="grid gap-x-4 gap-y-1 rounded-xl border border-stone-200 bg-white p-4 transition-colors hover:border-primary md:grid-cols-[minmax(0,1.4fr)_5rem_minmax(0,1.2fr)_9rem_auto] md:items-center"
+              >
+                <span className="truncate font-semibold text-secondary">
+                  {e.bien?.name ?? "Logement"}
+                </span>
+                <span className="text-sm text-neutral-600">{libelleType(e.type)}</span>
+                <span className="truncate text-sm text-neutral-700">
+                  {e.locataire_nom || <span className="italic text-neutral-400">Locataire à renseigner</span>}
+                </span>
+                <span className="text-sm text-neutral-500">{dateLongue(e.date_edl)}</span>
+                <span
+                  className={cn(
+                    "inline-flex w-fit items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold md:justify-self-end",
+                    e.statut === "signe"
+                      ? "border-green-200 bg-green-50 text-green-700"
+                      : "border-amber-200 bg-amber-50 text-amber-700",
+                  )}
+                >
+                  {e.statut === "signe" ? (e.envoye_le ? "Signé · envoyé" : "Signé") : "À terminer"}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

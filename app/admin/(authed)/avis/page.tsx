@@ -3,6 +3,8 @@ import { MessageSquareHeart, QrCode } from "lucide-react";
 import { listAvisAdmin, type StatutAvis } from "@/src/actions/admin/avis";
 import { cn } from "@/lib/utils";
 import { ListeAvis } from "./liste-avis";
+import { tableAbsente } from "@/src/lib/tables-disponibles";
+import { MigrationManquante } from "@/components/admin/migration-manquante";
 
 export const metadata = { title: "Avis clients" };
 
@@ -20,7 +22,10 @@ export default async function AdminAvisPage(props: {
   const statut =
     FILTRES.find((f) => f.valeur === sp.statut)?.valeur ?? "en_attente";
 
-  const tous = await listAvisAdmin("tous");
+  const [tous, migrationManquante] = await Promise.all([
+    listAvisAdmin("tous"),
+    tableAbsente("avis"),
+  ]);
   const avis = statut === "tous" ? tous : tous.filter((a) => a.statut === statut);
   const compte = (s: StatutAvis | "tous") =>
     s === "tous" ? tous.length : tous.filter((a) => a.statut === s).length;
@@ -69,7 +74,9 @@ export default async function AdminAvisPage(props: {
         ))}
       </div>
 
-      {avis.length === 0 ? (
+      {migrationManquante ? (
+        <MigrationManquante fonction="Avis clients" fichier="0029_avis_clients.sql" />
+      ) : avis.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center">
           <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary mb-4">
             <MessageSquareHeart className="h-5 w-5" />

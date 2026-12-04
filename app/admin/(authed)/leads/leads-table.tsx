@@ -242,7 +242,38 @@ export function LeadsTable({
     // Marge basse tant que la barre flottante est affichée : sans elle, la
     // barre masquerait la dernière ligne du tableau.
     <div className={cn(nb > 0 && "pb-24")}>
-      <div className="rounded-xl border border-stone-200 bg-white overflow-hidden">
+      {/* Téléphone et tablette : une carte par lead, entièrement cliquable.
+          Le tableau, plus large que l'écran, y coupait la colonne « Détail » :
+          on ne pouvait plus ouvrir un lead. */}
+      <div className="lg:hidden">
+        <label className="mb-3 flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-medium text-neutral-700">
+          <input
+            type="checkbox"
+            checked={tousCoches}
+            ref={(el) => {
+              if (el) el.indeterminate = partiel;
+            }}
+            onChange={basculerTout}
+            className="h-5 w-5 accent-primary"
+          />
+          Tout sélectionner sur cette page
+        </label>
+        <ul className="space-y-3">
+          {leads.map((lead, index) => (
+            <CarteLead
+              key={lead.id}
+              lead={lead}
+              index={index}
+              coche={selection.has(lead.id)}
+              occupe={busy === lead.id}
+              onBasculer={basculer}
+              onDelete={onDelete}
+            />
+          ))}
+        </ul>
+      </div>
+
+      <div className="hidden rounded-xl border border-stone-200 bg-white overflow-hidden lg:block">
         <table className="w-full text-sm">
           <thead className="bg-stone-50 text-xs uppercase tracking-wider text-neutral-500">
             <tr>
@@ -288,7 +319,7 @@ export function LeadsTable({
         <div
           role="toolbar"
           aria-label="Actions sur la sélection"
-          className="fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm shadow-2xl"
+          className="fixed bottom-24 left-1/2 z-40 flex w-max xl:bottom-6 max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-sm shadow-2xl"
         >
           <span className="font-semibold text-secondary">
             {surToutLeFiltre
@@ -366,6 +397,114 @@ export function LeadsTable({
     </div>
   );
 }
+
+type ProprietesLigne = {
+  lead: LeadRow;
+  index: number;
+  coche: boolean;
+  occupe: boolean;
+  onBasculer: (index: number, plage: boolean) => void;
+  onDelete: (id: string) => void;
+};
+
+/**
+ * Carte d'un lead sur petit écran. Tout le corps de la carte ouvre le
+ * détail ; la case à cocher et la corbeille restent des cibles séparées,
+ * assez grandes pour le doigt.
+ */
+const CarteLead = React.memo(function CarteLead({
+  lead,
+  index,
+  coche,
+  occupe,
+  onBasculer,
+  onDelete,
+}: ProprietesLigne) {
+  const sourceMeta = SOURCE_META[lead.source] ?? SOURCE_META.other;
+  const SourceIcon = sourceMeta.icon;
+  const statusMeta = STATUS_META[lead.status] ?? STATUS_META.new;
+  const nom = lead.full_name || lead.email || lead.phone || "Anonyme";
+
+  return (
+    <li
+      className={cn(
+        "flex items-stretch overflow-hidden rounded-xl border bg-white",
+        coche ? "border-primary bg-amber-50/60" : "border-stone-200",
+      )}
+    >
+      <label className="flex w-12 shrink-0 cursor-pointer items-start justify-center pt-4">
+        <input
+          type="checkbox"
+          aria-label={`Sélectionner ${nom}`}
+          checked={coche}
+          onChange={(e) => onBasculer(index, avecMaj(e))}
+          className="h-5 w-5 accent-primary"
+        />
+      </label>
+
+      <Link
+        href={`/admin/leads/${lead.id}`}
+        className="min-w-0 flex-1 py-3 pr-2 active:bg-stone-50"
+        aria-label={`Ouvrir le lead de ${nom}`}
+      >
+        <span className="flex flex-wrap items-center gap-2">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold",
+              sourceMeta.color,
+            )}
+          >
+            <SourceIcon className="h-3 w-3" />
+            {sourceMeta.label}
+          </span>
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+              statusMeta.color,
+            )}
+          >
+            {statusMeta.label}
+          </span>
+          <span className="ml-auto text-xs text-neutral-500">{formatDate(lead.created_at)}</span>
+        </span>
+        <span className="mt-2 block truncate font-semibold text-secondary">{nom}</span>
+        <span className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-neutral-600">
+          {lead.full_name && lead.email && <span className="truncate">{lead.email}</span>}
+          {lead.phone && (lead.full_name || lead.email) && <span>{lead.phone}</span>}
+        </span>
+        {lead.bien?.name && (
+          <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-neutral-500">
+            <Home className="h-3 w-3" />
+            {lead.bien.name}
+          </span>
+        )}
+        {lead.message && (
+          <span className="mt-1 line-clamp-2 block text-sm text-neutral-700">{lead.message}</span>
+        )}
+      </Link>
+
+      <div className="flex shrink-0 flex-col items-center justify-between py-2 pr-2">
+        <Link
+          href={`/admin/leads/${lead.id}`}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-primary"
+        >
+          <ArrowRight className="h-5 w-5" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => onDelete(lead.id)}
+          disabled={occupe}
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+          aria-label={`Supprimer le lead de ${nom}`}
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
+    </li>
+  );
+});
 
 /**
  * Une ligne, mémoïsée : cocher une case ne redessine que la ligne concernée,

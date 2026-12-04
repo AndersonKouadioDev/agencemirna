@@ -75,6 +75,12 @@ function donneesDe(edl: EtatDesLieux): DonneesSaisieEdl {
 
 const cleLocale = (id: string) => `mirna-edl-${id}`;
 
+/** Nombre d'éléments d'une pièce dont l'état est relevé. */
+const renseignes = (piece: PieceEdl) => piece.elements.filter((e) => e.etat !== "").length;
+
+const PUCE =
+  "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-stone-200 px-3 py-1.5 font-medium text-neutral-700 hover:border-primary hover:text-primary";
+
 /**
  * Copie locale plus récente que la version du serveur (saisie faite hors
  * connexion, page rechargée avant l'envoi) : c'est elle qu'on reprend.
@@ -352,11 +358,13 @@ export function FormulaireEdl({
   // ── Rendu ───────────────────────────────────────────────────────────────
   const photosAttenteDe = (cible: CiblePhoto) =>
     attente.filter((p) => p.cible.type === cible.type && p.cible.id === cible.id);
+  const totalElements = donnees.pieces.reduce((n, p) => n + p.elements.length, 0);
+  const totalRenseignes = donnees.pieces.reduce((n, p) => n + renseignes(p), 0);
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-4 md:space-y-6">
       {/* Barre d'état, toujours visible */}
-      <div className="sticky top-0 z-20 -mx-6 lg:-mx-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 bg-white/95 px-6 lg:px-8 py-3 backdrop-blur">
+      <div className="sticky top-14 z-20 -mx-4 md:-mx-6 xl:-mx-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 bg-white/95 px-4 md:px-6 xl:px-8 py-3 backdrop-blur">
         <p className="font-semibold text-secondary">
           État des lieux {libelleType(edl.type).toLowerCase()} · {edl.bien?.name ?? "Logement"}
         </p>
@@ -374,22 +382,48 @@ export function FormulaireEdl({
             <span>{`${attente.length} photo${attente.length > 1 ? "s" : ""} en attente d'envoi`}</span>
           </span>
         )}
-        <nav className="flex w-full gap-2 overflow-x-auto pb-1 text-xs">
-          {[
-            ["infos", "Parties"],
-            ...donnees.pieces.map((p) => [`piece-${p.id}`, p.nom]),
-            ["compteurs", "Compteurs"],
-            ["cles", "Clés"],
-            ["signatures", "Signatures"],
-          ].map(([ancre, libelle]) => (
-            <a
-              key={ancre}
-              href={`#${ancre}`}
-              className="shrink-0 rounded-full border border-stone-200 px-3 py-1.5 font-medium text-neutral-700 hover:border-primary hover:text-primary"
-            >
-              {libelle}
-            </a>
-          ))}
+        {/* Avancement : part des éléments dont l'état est relevé. */}
+        <div className="flex w-full items-center gap-3">
+          <div
+            className="h-2 flex-1 overflow-hidden rounded-full bg-stone-100"
+            role="progressbar"
+            aria-label="Éléments relevés"
+            aria-valuemin={0}
+            aria-valuemax={totalElements}
+            aria-valuenow={totalRenseignes}
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              style={{ width: `${totalElements ? (totalRenseignes / totalElements) * 100 : 0}%` }}
+            />
+          </div>
+          <span className="shrink-0 text-xs font-semibold text-neutral-600">
+            {totalRenseignes} / {totalElements} éléments relevés
+          </span>
+        </div>
+        <nav aria-label="Sections" className="flex w-full gap-2 overflow-x-auto text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <a href="#infos" className={PUCE}>Parties</a>
+          {donnees.pieces.map((p) => {
+            const complet = p.elements.length > 0 && renseignes(p) === p.elements.length;
+            return (
+              <a
+                key={p.id}
+                href={`#piece-${p.id}`}
+                className={cn(PUCE, complet && "border-green-200 bg-green-50 text-green-800")}
+              >
+                {complet && <Check className="h-3 w-3" />}
+                {p.nom}
+                {!complet && (
+                  <span className="text-neutral-400">
+                    {renseignes(p)}/{p.elements.length}
+                  </span>
+                )}
+              </a>
+            );
+          })}
+          <a href="#compteurs" className={PUCE}>Compteurs</a>
+          <a href="#cles" className={PUCE}>Clés</a>
+          <a href="#signatures" className={PUCE}>Signatures</a>
         </nav>
       </div>
 
@@ -433,75 +467,133 @@ export function FormulaireEdl({
               />
             }
             action={
-              <button
-                type="button"
-                onClick={() => {
-                  if (confirm(`Retirer la pièce « ${piece.nom} » et sa saisie ?`)) {
-                    modifier((d) => ({ ...d, pieces: d.pieces.filter((p) => p.id !== piece.id) }));
-                  }
-                }}
-                className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-red-600"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Retirer la pièce
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-xs font-bold",
+                    renseignes(piece) === piece.elements.length && piece.elements.length > 0
+                      ? "bg-green-100 text-green-800"
+                      : "bg-amber-100 text-amber-800",
+                  )}
+                >
+                  {renseignes(piece)} / {piece.elements.length}
+                </span>
+                {renseignes(piece) < piece.elements.length && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      majPiece(piece.id, (p) => ({
+                        ...p,
+                        elements: p.elements.map((e) => (e.etat === "" ? { ...e, etat: "bon" } : e)),
+                      }))
+                    }
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-semibold text-secondary hover:border-primary hover:text-primary"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    Le reste en bon état
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm(`Retirer la pièce « ${piece.nom} » et sa saisie ?`)) {
+                      modifier((d) => ({ ...d, pieces: d.pieces.filter((p) => p.id !== piece.id) }));
+                    }
+                  }}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                  aria-label={`Retirer la pièce ${piece.nom}`}
+                  title="Retirer la pièce"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             }
           >
-            <div className="grid gap-3 lg:grid-cols-2">
-              {piece.elements.map((el) => {
-                const avant = comparaison?.get(cleComparaison(piece.nom, el.nom));
-                return (
-                  <div key={el.id} className="rounded-xl border border-stone-200 p-3">
-                    <div className="flex items-center gap-2">
+            {/* Une ligne par élément, comme sur un état des lieux papier : nom,
+                état, commentaire. Sur une ligne quand la carte est assez large
+                (requête de conteneur), empilé sinon. */}
+            <div className="@container overflow-hidden rounded-xl border border-stone-200">
+              <div className="hidden bg-stone-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 @min-[40rem]:grid @min-[40rem]:grid-cols-[minmax(120px,1fr)_auto_minmax(130px,1fr)_2.25rem] @min-[40rem]:gap-3">
+                <span>Élément</span>
+                <span className="w-[19rem]">État</span>
+                <span>Commentaire</span>
+                <span />
+              </div>
+              <ul className="divide-y divide-stone-100">
+                {piece.elements.map((el) => {
+                  const avant = comparaison?.get(cleComparaison(piece.nom, el.nom));
+                  return (
+                    <li
+                      key={el.id}
+                      className={cn(
+                        "grid gap-2 px-3 py-2.5 @min-[40rem]:grid-cols-[minmax(120px,1fr)_auto_minmax(130px,1fr)_2.25rem] @min-[40rem]:items-center @min-[40rem]:gap-3",
+                        el.etat === "" && "bg-amber-50/40",
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1">
+                          <Input
+                            value={el.nom}
+                            onChange={(e) => majElement(piece.id, el.id, (x) => ({ ...x, nom: e.target.value }))}
+                            className="h-9 border-transparent bg-transparent px-1 font-medium shadow-none focus-visible:border-stone-300 focus-visible:bg-white focus-visible:px-2"
+                            aria-label="Élément"
+                            placeholder="Nom de l'élément"
+                          />
+                          {/* Carte étroite : le bouton de retrait reste à portée, à côté du nom. */}
+                          <button
+                            type="button"
+                            onClick={() => majPiece(piece.id, (p) => ({ ...p, elements: p.elements.filter((x) => x.id !== el.id) }))}
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600 @min-[40rem]:hidden"
+                            aria-label={`Retirer ${el.nom}`}
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                        {comparaison && (
+                          <p className="px-1 text-xs text-neutral-500">
+                            À l&apos;entrée : <strong>{avant ? libelleEtat(avant.etat) : "non relevé"}</strong>
+                            {avant?.commentaire ? ` — ${avant.commentaire}` : ""}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1 @min-[40rem]:w-[19rem] @min-[40rem]:flex-nowrap" role="radiogroup" aria-label={`État : ${el.nom}`}>
+                        {ETATS.map((etat) => (
+                          <button
+                            key={etat.valeur}
+                            type="button"
+                            role="radio"
+                            aria-checked={el.etat === etat.valeur}
+                            onClick={() =>
+                              majElement(piece.id, el.id, (x) => ({ ...x, etat: x.etat === etat.valeur ? "" : etat.valeur }))
+                            }
+                            className={cn(
+                              "h-10 flex-1 whitespace-nowrap rounded-lg border px-1.5 text-xs font-semibold transition-colors",
+                              el.etat === etat.valeur ? etat.couleur : "border-stone-200 bg-white text-neutral-700 hover:bg-stone-50",
+                            )}
+                          >
+                            {etat.libelle}
+                          </button>
+                        ))}
+                      </div>
                       <Input
-                        value={el.nom}
-                        onChange={(e) => majElement(piece.id, el.id, (x) => ({ ...x, nom: e.target.value }))}
-                        className="h-9 font-medium"
-                        aria-label="Élément"
+                        value={el.commentaire}
+                        onChange={(e) => majElement(piece.id, el.id, (x) => ({ ...x, commentaire: e.target.value }))}
+                        placeholder="Rayure, tache, manquant…"
+                        aria-label={`Commentaire : ${el.nom}`}
+                        className="h-9 text-sm"
                       />
                       <button
                         type="button"
                         onClick={() => majPiece(piece.id, (p) => ({ ...p, elements: p.elements.filter((x) => x.id !== el.id) }))}
-                        className="shrink-0 rounded-lg p-2 text-neutral-400 hover:bg-red-50 hover:text-red-600"
+                        className="hidden h-9 w-9 items-center justify-center rounded-lg text-neutral-400 hover:bg-red-50 hover:text-red-600 @min-[40rem]:flex"
                         aria-label={`Retirer ${el.nom}`}
                       >
                         <X className="h-4 w-4" />
                       </button>
-                    </div>
-                    {comparaison && (
-                      <p className="mt-1.5 text-xs text-neutral-500">
-                        À l&apos;entrée : <strong>{avant ? libelleEtat(avant.etat) : "non relevé"}</strong>
-                        {avant?.commentaire ? ` — ${avant.commentaire}` : ""}
-                      </p>
-                    )}
-                    <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={`État : ${el.nom}`}>
-                      {ETATS.map((etat) => (
-                        <button
-                          key={etat.valeur}
-                          type="button"
-                          role="radio"
-                          aria-checked={el.etat === etat.valeur}
-                          onClick={() =>
-                            majElement(piece.id, el.id, (x) => ({ ...x, etat: x.etat === etat.valeur ? "" : etat.valeur }))
-                          }
-                          className={cn(
-                            "h-10 rounded-lg border px-3 text-sm font-semibold transition-colors",
-                            el.etat === etat.valeur ? etat.couleur : "border-stone-200 bg-white text-neutral-700 hover:bg-stone-50",
-                          )}
-                        >
-                          {etat.libelle}
-                        </button>
-                      ))}
-                    </div>
-                    <Input
-                      value={el.commentaire}
-                      onChange={(e) => majElement(piece.id, el.id, (x) => ({ ...x, commentaire: e.target.value }))}
-                      placeholder="Commentaire : rayure, tache, manquant…"
-                      className="mt-2 h-9 text-sm"
-                    />
-                  </div>
-                );
-              })}
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
             <button
               type="button"
@@ -741,7 +833,7 @@ function Carte({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-32 rounded-2xl border border-stone-200 bg-white p-5">
+    <section id={id} className="scroll-mt-52 rounded-2xl border border-stone-200 bg-white p-4 md:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {icone}
