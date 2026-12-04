@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   Document,
+  Font,
   Image,
   Page,
   StyleSheet,
@@ -31,7 +32,11 @@ import {
  * intégrées au PDF : le document reste lisible sans lien qui expire.
  */
 
-type ImagePdf = { data: Buffer; format: "jpg" | "png" };
+export type ImagePdf = { data: Buffer; format: "jpg" | "png" };
+
+// Pas de césure : sinon le PDF coupe « dé-gradé » ou une adresse e-mail en
+// plein mot dans les colonnes étroites.
+Font.registerHyphenationCallback((mot) => [mot]);
 
 const C = {
   encre: "#1f1208",
@@ -56,8 +61,8 @@ const s = StyleSheet.create({
   titreSection: { fontSize: 11, fontFamily: "Helvetica-Bold", backgroundColor: C.fond, padding: 6, marginBottom: 4 },
   ligne: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: C.trait, paddingVertical: 4 },
   enteteTableau: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: C.encre, paddingVertical: 3 },
-  colElement: { width: "30%", paddingRight: 6 },
-  colEtat: { width: "15%", paddingRight: 6 },
+  colElement: { width: "27%", paddingRight: 6 },
+  colEtat: { width: "19%", paddingRight: 6 },
   colCommentaire: { flex: 1 },
   degrade: { color: C.rouge, fontFamily: "Helvetica-Bold" },
   photos: { flexDirection: "row", flexWrap: "wrap", marginTop: 6 },
@@ -149,34 +154,42 @@ function DocumentEdl({
           </Text>
         )}
 
-        {edl.pieces.map((piece) => (
-          <View key={piece.id} style={s.section}>
-            <Text style={s.titreSection} minPresenceAhead={60}>{piece.nom}</Text>
-            <View style={s.enteteTableau}>
-              <Text style={[s.colElement, s.gras]}>Élément</Text>
-              {comparaison && <Text style={[s.colEtat, s.gras]}>À l&apos;entrée</Text>}
-              <Text style={[s.colEtat, s.gras]}>État</Text>
-              <Text style={[s.colCommentaire, s.gras]}>Commentaire</Text>
-            </View>
-            {piece.elements.map((el) => {
-              const avant = comparaison?.get(cleComparaison(piece.nom, el.nom));
-              const degrade = estDegrade(avant?.etat, el.etat);
-              return (
-                <View key={el.id} style={s.ligne} wrap={false}>
-                  <Text style={s.colElement}>{el.nom}</Text>
-                  {comparaison && (
-                    <Text style={[s.colEtat, { color: couleurEtat(avant?.etat ?? "") }]}>
-                      {avant ? libelleEtat(avant.etat) : "—"}
-                    </Text>
-                  )}
-                  <Text style={[s.colEtat, degrade ? s.degrade : { color: couleurEtat(el.etat) }]}>
-                    {libelleEtat(el.etat)}
-                    {degrade ? " (dégradé)" : ""}
+        {edl.pieces.map((piece) => {
+          const ligne = (el: (typeof piece.elements)[number]) => {
+            const avant = comparaison?.get(cleComparaison(piece.nom, el.nom));
+            const degrade = estDegrade(avant?.etat, el.etat);
+            return (
+              <View key={el.id} style={s.ligne} wrap={false}>
+                <Text style={s.colElement}>{el.nom}</Text>
+                {comparaison && (
+                  <Text style={[s.colEtat, { color: couleurEtat(avant?.etat ?? "") }]}>
+                    {avant ? libelleEtat(avant.etat) : "—"}
                   </Text>
-                  <Text style={s.colCommentaire}>{el.commentaire || ""}</Text>
-                </View>
-              );
-            })}
+                )}
+                <Text style={[s.colEtat, degrade ? s.degrade : { color: couleurEtat(el.etat) }]}>
+                  {libelleEtat(el.etat)}
+                  {degrade ? " (dégradé)" : ""}
+                </Text>
+                <Text style={s.colCommentaire}>{el.commentaire || ""}</Text>
+              </View>
+            );
+          };
+          const [premier, ...suite] = piece.elements;
+          return (
+          <View key={piece.id} style={s.section}>
+            {/* Titre, en-tête du tableau et première ligne restent ensemble :
+                pas de titre de pièce orphelin en bas de page. */}
+            <View wrap={false}>
+              <Text style={s.titreSection}>{piece.nom}</Text>
+              <View style={s.enteteTableau}>
+                <Text style={[s.colElement, s.gras]}>Élément</Text>
+                {comparaison && <Text style={[s.colEtat, s.gras]}>À l&apos;entrée</Text>}
+                <Text style={[s.colEtat, s.gras]}>État</Text>
+                <Text style={[s.colCommentaire, s.gras]}>Commentaire</Text>
+              </View>
+              {premier ? ligne(premier) : null}
+            </View>
+            {suite.map(ligne)}
             {piece.commentaire ? <Text style={s.note}>Remarque : {piece.commentaire}</Text> : null}
             {piece.photos.some((p) => images.has(p)) && (
               <View style={s.photos}>
@@ -188,7 +201,8 @@ function DocumentEdl({
               </View>
             )}
           </View>
-        ))}
+          );
+        })}
 
         <View style={s.section} wrap={false}>
           <Text style={s.titreSection}>Compteurs</Text>
@@ -274,12 +288,20 @@ function DocumentEdl({
   );
 }
 
+/** Mise en page seule, images fournies : sert aussi aux essais du modèle. */
+export function rendrePdfEdl(
+  edl: EtatDesLieux,
+  entree: EtatDesLieux | null,
+  images: Map<string, ImagePdf>,
+): Promise<Buffer> {
+  return renderToBuffer(<DocumentEdl edl={edl} entree={entree} images={images} />);
+}
+
 export async function genererPdfEdl(
   edl: EtatDesLieux,
   entree: EtatDesLieux | null,
 ): Promise<Buffer> {
-  const images = await chargerImages(cheminsFichiers(edl));
-  return renderToBuffer(<DocumentEdl edl={edl} entree={entree} images={images} />);
+  return rendrePdfEdl(edl, entree, await chargerImages(cheminsFichiers(edl)));
 }
 
 export function nomFichierEdl(edl: EtatDesLieux): string {
