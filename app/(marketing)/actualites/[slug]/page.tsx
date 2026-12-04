@@ -139,7 +139,8 @@ export default async function ArticlePage({
                 src={couverture}
                 alt={article.title}
                 fill
-                priority
+                preload
+                fetchPriority="high"
                 sizes="(max-width: 1024px) 100vw, 1024px"
                 className="object-cover"
               />

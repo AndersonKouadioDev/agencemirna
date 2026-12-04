@@ -161,7 +161,8 @@ export function ContenuPageAtterrissage({
             fill
             sizes="100vw"
             className="object-cover"
-            priority
+            preload
+            fetchPriority="high"
           />
           <div
             className="absolute inset-0"

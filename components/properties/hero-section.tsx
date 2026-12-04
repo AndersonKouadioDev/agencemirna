@@ -15,7 +15,8 @@ export default function HeroSection() {
           fill
           className="object-cover"
           sizes="100vw"
-          priority
+          preload
+          fetchPriority="high"
         />
         <div className="absolute inset-0 bg-secondary/80 backdrop-blur-[2px]"></div>
       </div>

@@ -244,7 +244,7 @@ export default function DescriptionSection({
                bloc de 400 à 600 px. On ne rend le visuel que s'il existe. */}
            <div className="w-full h-[400px] md:h-[600px] rounded-[32px] overflow-hidden relative shadow-2xl mb-12 bg-stone-200">
              {bien.image && (
-               <Image src={bien.image} alt={bien.name ?? ""} fill className="object-cover hover:scale-105 transition-transform duration-1000" priority />
+               <Image src={bien.image} alt={bien.name ?? ""} fill className="object-cover hover:scale-105 transition-transform duration-1000" preload fetchPriority="high" />
              )}
            </div>
          </Motion>
