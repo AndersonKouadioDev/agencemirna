@@ -15,6 +15,7 @@ import {
   Clock,
   CloudOff,
   FileText,
+  Contact,
   Loader2,
   Pencil,
   Plus,
@@ -87,6 +88,8 @@ function donneesDe(edl: EtatDesLieux): DonneesSaisieEdl {
     locataire_telephone: edl.locataire_telephone,
     proprietaire_nom: proprietaire.nom,
     proprietaire_email: proprietaire.email,
+    piece_identite_recto: edl.piece_identite_recto ?? null,
+    piece_identite_verso: edl.piece_identite_verso ?? null,
     agent_nom: edl.agent_nom,
     pieces: edl.pieces,
     compteurs: edl.compteurs,
@@ -127,6 +130,9 @@ function donneesInitiales(edl: EtatDesLieux): { donnees: DonneesSaisieEdl; resta
 }
 
 function attacherPhoto(d: DonneesSaisieEdl, cible: CiblePhoto, chemin: string): DonneesSaisieEdl {
+  if (cible.type === "identite") {
+    return { ...d, [cible.id === "recto" ? "piece_identite_recto" : "piece_identite_verso"]: chemin };
+  }
   if (cible.type === "piece") {
     return {
       ...d,
@@ -792,6 +798,30 @@ export function FormulaireEdl({
               <Champ libelle="Téléphone" type="tel" valeur={donnees.locataire_telephone ?? ""} onChange={(v) => champ("locataire_telephone", v)} />
               <Champ libelle="E-mail" type="email" valeur={donnees.locataire_email ?? ""} onChange={(v) => champ("locataire_email", v)} />
             </div>
+            <div className="mt-2">
+              <p className="text-sm font-medium text-foreground">
+                Pièce d&apos;identité <span className="font-normal text-muted">· facultatif</span>
+              </p>
+              <p className="mt-0.5 text-sm text-muted">
+                Recto et verso. Consultable dans l&apos;admin uniquement : elle ne figure pas dans le PDF envoyé.
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+                {(["recto", "verso"] as const).map((face) => {
+                  const cle = face === "recto" ? "piece_identite_recto" : "piece_identite_verso";
+                  return (
+                    <PhotoPieceIdentite
+                      key={face}
+                      face={face}
+                      chemin={donnees[cle]}
+                      attente={photosAttenteDe({ type: "identite", id: face })}
+                      apercus={apercus}
+                      onRetirer={() => champ(cle, null)}
+                      onAjouter={(fichiers) => void ajouterPhotos({ type: "identite", id: face }, fichiers)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           </Fieldset>
           <Separator className="my-6" />
           <Fieldset className="gap-4">
@@ -1176,6 +1206,18 @@ export function FormulaireEdl({
               <Donnee libelle="Agent" valeur={donnees.agent_nom} />
               <Donnee libelle="Locataire" valeur={[donnees.locataire_nom, donnees.locataire_telephone, donnees.locataire_email].filter(Boolean).join(" · ")} />
               <Donnee libelle="Propriétaire" valeur={[donnees.proprietaire_nom, donnees.proprietaire_email].filter(Boolean).join(" · ")} />
+              <Donnee
+                libelle="Pièce d'identité"
+                valeur={
+                  donnees.piece_identite_recto && donnees.piece_identite_verso
+                    ? "Recto et verso"
+                    : donnees.piece_identite_recto
+                      ? "Recto seulement"
+                      : donnees.piece_identite_verso
+                        ? "Verso seulement"
+                        : "Non fournie (facultatif)"
+                }
+              />
             </dl>
           </SectionApercu>
 
@@ -1458,6 +1500,92 @@ function Champ({
       {description && <Description>{description}</Description>}
       <FieldError>{message}</FieldError>
     </TextField>
+  );
+}
+
+/** Une face de la pièce d'identité : vignette au format carte, une seule photo. */
+function PhotoPieceIdentite({
+  face,
+  chemin,
+  attente,
+  apercus,
+  onRetirer,
+  onAjouter,
+}: {
+  face: "recto" | "verso";
+  chemin: string | null;
+  attente: PhotoEnAttente[];
+  apercus: Record<string, string>;
+  onRetirer: () => void;
+  onAjouter: (fichiers: FileList | null) => void;
+}) {
+  const inputId = React.useId();
+  const libelle = face === "recto" ? "Recto" : "Verso";
+  const enAttente = attente[0];
+  const cadre = "relative aspect-[1.586] w-full overflow-hidden rounded-2xl bg-default sm:w-44";
+  const etiquette = (
+    <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur">
+      {libelle}
+    </span>
+  );
+
+  if (chemin) {
+    return (
+      <div className={cadre}>
+        {apercus[chemin] && (
+          // eslint-disable-next-line @next/next/no-img-element -- lien signé temporaire ou aperçu local
+          <img src={apercus[chemin]} alt={`Pièce d'identité, ${face}`} className="h-full w-full object-cover" />
+        )}
+        {etiquette}
+        <button
+          type="button"
+          onClick={onRetirer}
+          className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur"
+          aria-label={`Retirer la photo du ${face}`}
+        >
+          <X className="size-3.5" />
+        </button>
+      </div>
+    );
+  }
+
+  if (enAttente) {
+    return (
+      <div className={cadre}>
+        {apercus[enAttente.id] && (
+          // eslint-disable-next-line @next/next/no-img-element -- aperçu local avant envoi
+          <img src={apercus[enAttente.id]} alt="" className="h-full w-full object-cover opacity-60" />
+        )}
+        <span className="absolute inset-0 flex items-center justify-center">
+          <Clock className="size-5 text-white drop-shadow" />
+        </span>
+        {etiquette}
+      </div>
+    );
+  }
+
+  return (
+    <label
+      htmlFor={inputId}
+      className={cn(
+        cadre,
+        "flex cursor-pointer flex-col items-center justify-center gap-1.5 border border-dashed border-border text-xs font-medium text-muted transition-colors hover:bg-default-hover hover:text-foreground",
+      )}
+    >
+      <Contact className="size-6" />
+      <span>{libelle}</span>
+      <span className="font-normal">Prendre une photo</span>
+      <input
+        id={inputId}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={(e) => {
+          onAjouter(e.target.files);
+          e.target.value = "";
+        }}
+      />
+    </label>
   );
 }
 

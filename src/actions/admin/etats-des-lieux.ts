@@ -6,6 +6,7 @@ import { createClient } from "@/src/supabase/server";
 import { getAdminUser } from "@/src/supabase/admin-auth";
 import {
   cheminsFichiers,
+  cheminsPieceIdentite,
   clesParDefaut,
   compteursParDefaut,
   piecesDepuisEntree,
@@ -27,7 +28,7 @@ export type Resultat<T = void> =
 
 const BUCKET = "etats-des-lieux";
 const COLONNES =
-  "id, bien_id, type, entree_id, date_edl, locataire_nom, locataire_email, locataire_telephone, proprietaire_nom, proprietaire_email, agent_nom, pieces, compteurs, cles, observations, signature_locataire, signature_agent, statut, signe_le, envoye_le, created_at, updated_at, bien:bien_id(id, name, address, ville_commune)";
+  "id, bien_id, type, entree_id, date_edl, locataire_nom, locataire_email, locataire_telephone, proprietaire_nom, proprietaire_email, piece_identite_recto, piece_identite_verso, agent_nom, pieces, compteurs, cles, observations, signature_locataire, signature_agent, statut, signe_le, envoye_le, created_at, updated_at, bien:bien_id(id, name, address, ville_commune)";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TAILLE_MAX = 8 * 1024 * 1024;
 
@@ -187,6 +188,9 @@ export async function enregistrerEdl(
       locataire_telephone: donnees.locataire_telephone?.trim() || null,
       proprietaire_nom: donnees.proprietaire_nom?.trim() || null,
       proprietaire_email: donnees.proprietaire_email?.trim() || null,
+      // Seulement un fichier de ce document (dossier `<id>/` du bucket).
+      piece_identite_recto: donnees.piece_identite_recto?.startsWith(`${id}/`) ? donnees.piece_identite_recto : null,
+      piece_identite_verso: donnees.piece_identite_verso?.startsWith(`${id}/`) ? donnees.piece_identite_verso : null,
       agent_nom: donnees.agent_nom?.trim() || null,
       pieces: donnees.pieces,
       compteurs: donnees.compteurs,
@@ -326,7 +330,11 @@ export async function supprimerEdl(id: string): Promise<Resultat> {
   // orphelines, invisibles et facturées.
   const { data: fichiers } = await supabase.storage.from(BUCKET).list(id, { limit: 1000 });
   const chemins = [
-    ...new Set([...(fichiers ?? []).map((f) => `${id}/${f.name}`), ...cheminsFichiers(edl)]),
+    ...new Set([
+      ...(fichiers ?? []).map((f) => `${id}/${f.name}`),
+      ...cheminsFichiers(edl),
+      ...cheminsPieceIdentite(edl),
+    ]),
   ];
   if (chemins.length) await supabase.storage.from(BUCKET).remove(chemins);
 

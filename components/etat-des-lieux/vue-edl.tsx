@@ -55,6 +55,15 @@ export function VueEdl({
           {ligne("Propriétaire", [edl.proprietaire_nom, edl.proprietaire_email].filter(Boolean).join(" · "))}
           {ligne("Agent", edl.agent_nom)}
         </dl>
+        {(edl.piece_identite_recto || edl.piece_identite_verso) && (
+          <div>
+            <p className="text-xs text-muted">Pièce d&apos;identité du locataire (hors PDF)</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {edl.piece_identite_recto && <Photo src={liens[edl.piece_identite_recto]} />}
+              {edl.piece_identite_verso && <Photo src={liens[edl.piece_identite_verso]} />}
+            </div>
+          </div>
+        )}
         {comparaison && entree && (
           <p className="rounded-2xl bg-warning-soft px-3 py-2 text-sm text-foreground">
             Comparé à l&apos;état des lieux d&apos;entrée du {dateLongue(entree.date_edl)} : les

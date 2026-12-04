@@ -55,6 +55,9 @@ export type EtatDesLieux = {
   locataire_telephone: string | null;
   proprietaire_nom: string | null;
   proprietaire_email: string | null;
+  /** Photos de la pièce d'identité du locataire (facultatives, hors PDF). */
+  piece_identite_recto: string | null;
+  piece_identite_verso: string | null;
   agent_nom: string | null;
   pieces: PieceEdl[];
   compteurs: CompteurEdl[];
@@ -79,6 +82,8 @@ export type DonneesSaisieEdl = Pick<
   | "locataire_telephone"
   | "proprietaire_nom"
   | "proprietaire_email"
+  | "piece_identite_recto"
+  | "piece_identite_verso"
   | "agent_nom"
   | "pieces"
   | "compteurs"
@@ -218,7 +223,10 @@ export function estDegrade(entree: EtatElement | undefined, sortie: EtatElement)
   return RANG[sortie] > RANG[entree] && RANG[sortie] >= RANG.moyen;
 }
 
-/** Tous les chemins de fichiers d'un état des lieux (photos et signatures). */
+/**
+ * Chemins des photos et signatures qui figurent dans le document (et donc
+ * dans le PDF). Sans la pièce d'identité : voir `cheminsPieceIdentite`.
+ */
 export function cheminsFichiers(edl: Pick<EtatDesLieux, "pieces" | "compteurs" | "signature_locataire" | "signature_agent">): string[] {
   return [
     ...edl.pieces.flatMap((p) => p.photos),
@@ -226,6 +234,13 @@ export function cheminsFichiers(edl: Pick<EtatDesLieux, "pieces" | "compteurs" |
     edl.signature_locataire,
     edl.signature_agent,
   ].filter((p): p is string => !!p);
+}
+
+/** Photos de la pièce d'identité : consultables dans l'admin, jamais dans le PDF. */
+export function cheminsPieceIdentite(
+  edl: Partial<Pick<EtatDesLieux, "piece_identite_recto" | "piece_identite_verso">>,
+): string[] {
+  return [edl.piece_identite_recto, edl.piece_identite_verso].filter((p): p is string => !!p);
 }
 
 export const libelleType = (type: TypeEdl) => (type === "entree" ? "Entrée" : "Sortie");

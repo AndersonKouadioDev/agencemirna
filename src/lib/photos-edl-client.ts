@@ -46,7 +46,10 @@ export async function compresserPhoto(fichier: File): Promise<Blob> {
   );
 }
 
-export type CiblePhoto = { type: "piece" | "compteur"; id: string };
+export type CiblePhoto =
+  | { type: "piece" | "compteur"; id: string }
+  /** Pièce d'identité du locataire, une photo par face. */
+  | { type: "identite"; id: "recto" | "verso" };
 
 export type PhotoEnAttente = {
   id: string;

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getEdl, liensFichiersEdl } from "@/src/actions/admin/etats-des-lieux";
-import { cheminsFichiers, dateLongue, libelleType } from "@/src/lib/etat-des-lieux";
+import { cheminsFichiers, cheminsPieceIdentite, dateLongue, libelleType } from "@/src/lib/etat-des-lieux";
 import { SaisieEdl } from "@/components/etat-des-lieux/saisie-edl";
 import { VueEdl } from "@/components/etat-des-lieux/vue-edl";
 import { ActionsEdl } from "./actions-edl";
@@ -16,6 +16,7 @@ export default async function EdlPage(props: { params: Promise<{ id: string }> }
   const entree = edl.entree_id ? await getEdl(edl.entree_id) : null;
   const liens = await liensFichiersEdl([
     ...cheminsFichiers(edl),
+    ...cheminsPieceIdentite(edl),
     ...(entree ? cheminsFichiers(entree) : []),
   ]);
 
