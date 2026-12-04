@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { DEFAULT_SITE_CONTACT } from "@/src/data/contact";
 import { cn } from "@/lib/utils";
 import type { Metadata, Viewport } from "next";
-import { Roboto as FontSans } from "next/font/google";
+import localFont from "next/font/local";
 
 import "./globals.css";
 import { Providers } from "./provider";
@@ -12,10 +12,17 @@ import { SuiviClics } from "@/components/suivi-clics";
 import { CaptureProvenance } from "@/components/capture-provenance";
 import { SCRIPT_CONSENTEMENT_DEFAUT } from "@/src/lib/consentement";
 
-const fontSans = FontSans({
-  weight: ["400", "700"],
-  subsets: ["latin"],
+// Roboto est embarquée dans le site (fichiers dans app/fonts, licence OFL)
+// au lieu d'être téléchargée depuis Google Fonts à chaque compilation : le
+// 04/12/2026, ce téléchargement a échoué chez Vercel et fait tomber tout le
+// déploiement. Sous-ensemble latin, qui couvre le français (é, è, ç, œ…).
+const fontSans = localFont({
+  src: [
+    { path: "./fonts/roboto-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/roboto-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-sans",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
