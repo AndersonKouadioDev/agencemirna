@@ -50,6 +50,7 @@ import {
   MODELES_PIECES,
   nouvelId,
   nouvellePiece,
+  proprietaireOuAgence,
   type DonneesSaisieEdl,
   type ElementEdl,
   type EtatDesLieux,
@@ -77,13 +78,15 @@ const DELAI_SAUVEGARDE = 1500;
 const horodatage = () => Date.now();
 
 function donneesDe(edl: EtatDesLieux): DonneesSaisieEdl {
+  // Brouillons créés avant le propriétaire par défaut : on y met l'agence.
+  const proprietaire = proprietaireOuAgence(edl.proprietaire_nom, edl.proprietaire_email);
   return {
     date_edl: edl.date_edl,
     locataire_nom: edl.locataire_nom,
     locataire_email: edl.locataire_email,
     locataire_telephone: edl.locataire_telephone,
-    proprietaire_nom: edl.proprietaire_nom,
-    proprietaire_email: edl.proprietaire_email,
+    proprietaire_nom: proprietaire.nom,
+    proprietaire_email: proprietaire.email,
     agent_nom: edl.agent_nom,
     pieces: edl.pieces,
     compteurs: edl.compteurs,

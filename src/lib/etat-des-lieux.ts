@@ -86,6 +86,18 @@ export type DonneesSaisieEdl = Pick<
   | "observations"
 >;
 
+/** Propriétaire inscrit par défaut : l'agence, qui gère les logements. */
+export const PROPRIETAIRE_PAR_DEFAUT = { nom: "AGENCE MIRNA", email: "info@agencemirna.com" } as const;
+
+/**
+ * Coordonnées du propriétaire, ou celles de l'agence quand aucune n'a été
+ * saisie (les deux champs vides).
+ */
+export function proprietaireOuAgence(nom: string | null | undefined, email: string | null | undefined) {
+  if (nom?.trim() || email?.trim()) return { nom: nom ?? null, email: email ?? null };
+  return { nom: PROPRIETAIRE_PAR_DEFAUT.nom, email: PROPRIETAIRE_PAR_DEFAUT.email };
+}
+
 export const nouvelId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()

@@ -10,6 +10,7 @@ import {
   compteursParDefaut,
   piecesDepuisEntree,
   piecesParDefaut,
+  proprietaireOuAgence,
   type DonneesSaisieEdl,
   type EtatDesLieux,
   type TypeEdl,
@@ -127,6 +128,9 @@ export async function creerEdl(input: {
     }
   }
 
+  // Propriétaire : celui de l'entrée pour une sortie, sinon l'agence.
+  const proprietaire = proprietaireOuAgence(entree?.proprietaire_nom, entree?.proprietaire_email);
+
   const { data, error } = await supabase
     .from("etats_des_lieux")
     .insert({
@@ -136,8 +140,8 @@ export async function creerEdl(input: {
       locataire_nom: entree?.locataire_nom ?? "",
       locataire_email: entree?.locataire_email ?? null,
       locataire_telephone: entree?.locataire_telephone ?? null,
-      proprietaire_nom: entree?.proprietaire_nom ?? null,
-      proprietaire_email: entree?.proprietaire_email ?? null,
+      proprietaire_nom: proprietaire.nom,
+      proprietaire_email: proprietaire.email,
       agent_nom: admin.fullName ?? admin.email,
       pieces: entree ? piecesDepuisEntree(entree.pieces) : piecesParDefaut(bien.chambre as number | null),
       compteurs: entree
