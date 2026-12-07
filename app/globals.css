@@ -333,3 +333,12 @@
     color: var(--foreground);
   }
 }
+
+/* Impression : la barre d'outils que Vercel ajoute au site pour les membres
+   de l'équipe connectés (bouton rond au logo ▲) ne fait pas partie de la
+   page. Sans cette règle, elle sortait sur les affiches et les documents. */
+@media print {
+  vercel-live-feedback {
+    display: none !important;
+  }
+}
