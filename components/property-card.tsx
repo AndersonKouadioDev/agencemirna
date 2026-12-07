@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import Motion from "./motion";
+import { Apparition } from "./apparition";
 
 export default function PropertyCard({
   id,
@@ -133,7 +133,7 @@ export default function PropertyCard({
 
   return (
     <div className="self-stretch w-full max-w-xl mx-auto h-full">
-      <Motion variant="verticalSlideIn" viewport={{ once: true, amount: 0.2 }} className="h-full">
+      <Apparition className="h-full">
         <div className="flex flex-col w-full h-full bg-white border border-stone-200/50 rounded-[24px] shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] overflow-hidden transition-all duration-500 group/card relative">
           
           {/* IMAGE SECTION */}
@@ -260,7 +260,7 @@ export default function PropertyCard({
             </div>
           </div>
         </div>
-      </Motion>
+      </Apparition>
     </div>
   );
 }
