@@ -21,6 +21,7 @@ import {
   type CatalogueFacettes,
 } from "@/src/actions/public";
 import { LISTE_PAGES_SEO } from "@/src/data/pages-seo";
+import { cn } from "@/lib/utils";
 
 const STATS = [
   { icon: Home, value: "100+", label: "Biens" },
@@ -28,6 +29,10 @@ const STATS = [
   { icon: Star, value: "4.8", label: "Avis moyen" },
   { icon: Clock, value: "24/7", label: "Support" },
 ];
+
+/** Bouton rond d'un réseau social : 40 px, assez grand pour le doigt. */
+const CLASSE_RESEAU =
+  "flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent-soft-foreground transition-colors hover:bg-secondary hover:text-white";
 
 /** Commune telle que reçue du layout marketing (sous-ensemble de PublicCommune). */
 type FooterCommune = {
@@ -87,49 +92,106 @@ export async function SiteFooter({
     <section className="bg-white pt-20 pb-10 border-t border-stone-100">
       <div className="mx-auto max-w-[1400px] px-6 lg:px-8">
         
-        {/* Stats Row */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 pb-16 border-b border-stone-100 mb-16">
-          {stats.map((stat, idx) => {
-            const Icon = stat.icon;
-            return (
-              <div key={idx} className="flex items-center gap-4">
-                <Icon className="h-8 w-8 text-[#F5B324] shrink-0" strokeWidth={1.5} />
-                <div className="flex flex-col">
-                  <span className="font-bold text-2xl text-secondary">{stat.value}</span>
-                  <span className="text-xs font-semibold text-stone-500 uppercase tracking-wide">{stat.label}</span>
+        {/* Chiffres clés et réseaux sociaux. Les réseaux étaient posés en
+            `absolute` par-dessus la dernière statistique : ils recouvraient
+            les horaires, et n'apparaissaient pas du tout sous 1024 px. Ils
+            ont maintenant leur place : à droite sur grand écran, sur leur
+            propre ligne en dessous sinon. */}
+        <div className="mb-16 flex flex-col gap-8 border-b border-stone-100 pb-12 xl:flex-row xl:items-center xl:gap-10">
+          <dl className="grid grid-cols-2 gap-x-5 gap-y-7 sm:gap-x-8 lg:grid-cols-4 xl:flex-1">
+            {stats.map((stat) => {
+              const Icon = stat.icon;
+              // Des horaires (« Lun - Ven 8H-17H ») ne tiennent pas à la
+              // taille d'un chiffre (« 100+ ») : on les écrit plus petit.
+              const valeurLongue = stat.value.length > 6;
+              return (
+                <div key={stat.label} className="flex items-center gap-3 sm:gap-4">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-soft-foreground sm:size-12">
+                    <Icon className="size-5 sm:size-6" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  {/* `flex-col-reverse` : le libellé (dt) précède la valeur
+                      (dd) dans le code, la valeur s'affiche au-dessus. */}
+                  <div className="flex min-w-0 flex-col-reverse gap-0.5">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+                      {stat.label}
+                    </dt>
+                    <dd
+                      className={cn(
+                        "font-bold leading-tight text-balance text-secondary",
+                        valeurLongue ? "text-base sm:text-lg" : "text-2xl",
+                      )}
+                    >
+                      {stat.value}
+                    </dd>
+                  </div>
                 </div>
+              );
+            })}
+          </dl>
+
+          {(reseaux.length > 0 || settings.whatsapp) && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 xl:shrink-0 xl:flex-col xl:items-start xl:gap-y-2 xl:border-l xl:border-stone-100 xl:pl-10">
+              <span className="text-sm font-semibold text-stone-600">Suivez-nous</span>
+              {/* Les six réseaux suivent /admin/parametres : un champ vidé
+                  retire l'icône, sans repli. Le SVG WhatsApp reste inline —
+                  lucide n'en propose pas. Au-delà de quatre icônes, la
+                  colonne de droite passe sur deux rangées. */}
+              <div className="flex flex-wrap gap-2 xl:max-w-[11.5rem]">
+                {reseaux.map(({ nom, href, Icone }) => (
+                  <a
+                    key={nom}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={nom}
+                    title={nom}
+                    className={CLASSE_RESEAU}
+                  >
+                    <Icone className="size-[18px]" aria-hidden="true" />
+                  </a>
+                ))}
+                {settings.whatsapp && (
+                  <a
+                    href={settings.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="WhatsApp"
+                    title="WhatsApp"
+                    className={CLASSE_RESEAU}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"></path>
+                      <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"></path>
+                    </svg>
+                  </a>
+                )}
               </div>
-            );
-          })}
-          {/* Socials on the right in mockup, we can put them anywhere, let's add them to the right of stats on desktop */}
-          <div className="col-span-2 md:col-span-4 lg:col-span-4 flex justify-between items-center mt-4 md:mt-0 lg:absolute lg:right-8 lg:mt-2">
-             <div className="hidden lg:flex items-center gap-4">
-               <span className="text-sm font-semibold text-stone-600">Suivez-nous</span>
-               <div className="flex gap-2">
-                 {/* Les six réseaux suivent /admin/parametres : un champ vidé
-                     retire l'icône, sans repli. Le SVG WhatsApp reste inline —
-                     lucide n'en propose pas. */}
-                 {reseaux.map(({ nom, href, Icone }) => (
-                   <a
-                     key={nom}
-                     href={href}
-                     target="_blank"
-                     rel="noopener noreferrer"
-                     aria-label={nom}
-                     title={nom}
-                     className="h-8 w-8 rounded-full bg-[#FAF5EE] flex items-center justify-center text-[#F5B324] hover:bg-[#F5B324] hover:text-white transition-all shadow-sm"
-                   >
-                     <Icone className="h-4 w-4" />
-                   </a>
-                 ))}
-                 {settings.whatsapp && <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" className="h-8 w-8 rounded-full bg-[#FAF5EE] flex items-center justify-center text-[#F5B324] hover:bg-[#F5B324] hover:text-white transition-all shadow-sm"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"></path><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"></path></svg></a>}
-               </div>
-             </div>
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Main Columns */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 lg:gap-8 mb-16">
+        {/* Colonnes : la marque et la newsletter sont plus larges que les
+            colonnes de liens, pour que le champ e-mail ait de la place. */}
+        <div
+          className={cn(
+            "grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-8 mb-16",
+            topLieux.length > 0
+              ? "lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.6fr]"
+              : "lg:grid-cols-[1.3fr_1fr_1fr_1.6fr]",
+          )}
+        >
           {/* Logo & Intro */}
           <div className="lg:col-span-1 flex flex-col items-start">
             <Link href="/" className="flex items-center gap-3 mb-6">

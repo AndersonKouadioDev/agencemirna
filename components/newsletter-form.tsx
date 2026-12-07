@@ -21,11 +21,10 @@ function BoutonAbonnement() {
   return (
     <Button
       type="submit"
-      size="sm"
       disabled={pending}
-      className="bg-[#1B3C35] hover:bg-[#152e29] text-white rounded-full px-6 shrink-0"
+      className="h-11 w-full rounded-full bg-[#1B3C35] px-6 text-sm font-semibold text-white hover:bg-[#152e29]"
     >
-      {pending ? "..." : "S'abonner"}
+      {pending ? "Inscription…" : "S'abonner"}
     </Button>
   );
 }
@@ -61,7 +60,10 @@ export default function NewsletterForm() {
       <form
         ref={formRef}
         action={handleSubmit}
-        className="flex items-center bg-white rounded-full p-1.5 border border-stone-200 shadow-sm focus-within:ring-2 focus-within:ring-primary/20 transition-all"
+        // Champ et bouton l'un sous l'autre : dans une colonne étroite du pied
+        // de page, le bouton logé dans le champ ne laissait que quelques
+        // lettres visibles de l'adresse saisie.
+        className="flex flex-col gap-2.5"
       >
         <label htmlFor="newsletter-email" className="sr-only">
           Votre adresse email
@@ -72,8 +74,9 @@ export default function NewsletterForm() {
           type="email"
           required
           autoComplete="email"
-          placeholder="Votre email"
-          className="bg-transparent border-none outline-none text-sm w-full px-4 text-stone-600 placeholder:text-stone-400"
+          placeholder="Votre adresse e-mail"
+          // 16 px sur téléphone : en dessous, iOS zoome sur le champ.
+          className="h-12 w-full rounded-full border border-stone-200 bg-white px-5 text-base text-stone-700 shadow-sm outline-none transition placeholder:text-stone-400 focus:border-primary focus:ring-2 focus:ring-primary/20 sm:text-sm"
         />
         <ChampPiege ref={piegeRef} />
         <BoutonAbonnement />
