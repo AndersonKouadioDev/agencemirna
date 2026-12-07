@@ -7,7 +7,6 @@ import ServicesBento from "@/components/landing/services-bento";
 import MotGeranteSection from "@/components/landing/mot-gerante-section";
 import NewsGuidesSection from "@/components/landing/news-guides-section";
 import CtaBannerSection from "@/components/landing/cta-banner-section";
-import { getSiteContact } from "@/src/lib/site-contact";
 import TestimonialsSection from "@/components/landing/testimonials-section";
 import AnnouncementsSection from "@/components/landing/announcements-section";
 import { getActiveQuartiers, getBienReferenceData, listCommunesPublic, getActiveTestimonials, getCatalogueFacettes } from "@/src/actions/public";
@@ -23,13 +22,12 @@ export const metadata = avecPartage({
 });
 
 export default async function Page() {
-  const [communes, quartiers, refData, testimonials, contact, facettes] =
+  const [communes, quartiers, refData, testimonials, facettes] =
     await Promise.all([
     listCommunesPublic(),
     getActiveQuartiers(),
     getBienReferenceData(),
     getActiveTestimonials(),
-    getSiteContact(),
     getCatalogueFacettes(),
   ]);
   return (
@@ -39,7 +37,7 @@ export default async function Page() {
 
       <div className="bg-white pb-12">
         {/* 1. Hero & Search */}
-        <HeroSection communes={communes} quartiers={quartiers} types={refData.types} services={refData.services} whatsappUrl={contact.whatsappMessageUrl} facettes={facettes} />
+        <HeroSection communes={communes} quartiers={quartiers} types={refData.types} services={refData.services} facettes={facettes} />
         {/* 2. Bandeau Services Rapides */}
         <ServicesShowcase />
         <EmplacementPub cle="accueil-haut" className="container mx-auto px-4 md:px-8 py-8" />

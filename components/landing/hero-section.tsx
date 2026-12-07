@@ -7,8 +7,10 @@ import {
   Search,
   X,
   MapPin,
-  Building2, Bed, Sofa, Bath,
-  Briefcase
+  Building2,
+  Briefcase,
+  List,
+  Map as IconeCarte,
 } from "lucide-react";
 import { buttonVariants } from "../ui/button";
 import { cn } from "@/lib/utils";
@@ -16,7 +18,7 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import HeroSearchBar from "./hero-search-bar";
 import dynamic from "next/dynamic";
-import { getAllBiens, getBienWithImages } from "@/src/actions/bien.actions";
+import { getAllBiens } from "@/src/actions/bien.actions";
 import type { BienPublicRow } from "@/src/actions/bien.actions";
 import type {
   CatalogueFacettes,
@@ -24,8 +26,8 @@ import type {
   PublicQuartier,
   TaxonomieEntree,
 } from "@/src/actions/public";
-import { prixCompact, prixPrincipal, prixSuffixe } from "@/src/lib/bien-prix";
-import { texteBrut } from "@/src/lib/texte-brut";
+import { RechercheApercuBien } from "./recherche-apercu-bien";
+import { RechercheBienSurCarte, RechercheCarteBien } from "./recherche-carte-bien";
 
 // La carte et la bibliothèque Google Maps ne se chargent qu'à l'ouverture de
 // la recherche : elles pesaient sur chaque visite de l'accueil pour rien.
@@ -33,6 +35,51 @@ const HeroMap = dynamic(() => import("./hero-map"), {
   ssr: false,
   loading: () => <div className="h-full w-full animate-pulse bg-stone-200" />,
 });
+
+/** La carte n'est affichée à côté de la liste qu'à partir de cette largeur. */
+const GRAND_ECRAN = "(min-width: 1024px)";
+
+function abonnerGrandEcran(notifier: () => void) {
+  const requete = window.matchMedia(GRAND_ECRAN);
+  requete.addEventListener("change", notifier);
+  return () => requete.removeEventListener("change", notifier);
+}
+
+/** Grille de la liste : la colonne de gauche est étroite quand la carte est là. */
+const GRILLE_BIENS =
+  "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 2xl:grid-cols-3";
+
+/** Les critères en une pastille : un toucher rouvre la barre de recherche. */
+function ResumeCriteres({
+  lieu,
+  detail,
+  action,
+  onClick,
+}: {
+  lieu: string;
+  detail: string;
+  action: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full max-w-2xl items-center justify-between rounded-full border border-stone-200 bg-white p-2 shadow-md transition-shadow hover:shadow-lg md:p-2.5"
+    >
+      <span className="flex items-center gap-3 overflow-hidden pl-1 md:gap-4 md:pl-2">
+        <span className="shrink-0 rounded-full bg-primary/10 p-2.5 text-primary">
+          <Search className="h-4 w-4" />
+        </span>
+        <span className="flex flex-col items-start truncate">
+          <span className="truncate text-[14px] font-bold text-stone-700">{lieu}</span>
+          <span className="truncate text-xs font-medium text-stone-500">{detail}</span>
+        </span>
+      </span>
+      <span className="shrink-0 pr-4 text-xs font-bold text-secondary">{action}</span>
+    </button>
+  );
+}
 
 const HERO_SLIDES = [
   {
@@ -61,42 +108,138 @@ const HERO_SLIDES = [
   }
 ];
 
-export default function HeroSection({ communes = [], quartiers = [], types = [], services = [], whatsappUrl = "", facettes }: { communes?: PublicCommune[], quartiers?: PublicQuartier[], types?: TaxonomieEntree[], services?: TaxonomieEntree[], whatsappUrl?: string, facettes?: CatalogueFacettes }) {
+export default function HeroSection({ communes = [], quartiers = [], types = [], services = [], facettes }: { communes?: PublicCommune[], quartiers?: PublicQuartier[], types?: TaxonomieEntree[], services?: TaxonomieEntree[], facettes?: CatalogueFacettes }) {
   const [currentSlide, setCurrentSlide] = React.useState(0);
   const [isSearchModalOpen, setIsSearchModalOpen] = React.useState(false);
   const [biens, setBiens] = React.useState<BienPublicRow[]>([]);
   const [filteredBiens, setFilteredBiens] = React.useState<BienPublicRow[]>([]);
   const [isLoadingBiens, setIsLoadingBiens] = React.useState(false);
   const [selectedBien, setSelectedBien] = React.useState<BienPublicRow | null>(null);
-  const [selectedBienImages, setSelectedBienImages] = React.useState<string[]>([]);
-  const [currentImageIndex, setCurrentImageIndex] = React.useState(0);
   const [hasSearched, setHasSearched] = React.useState(false);
   const [lastSearchParams, setLastSearchParams] = React.useState<{loc: string | null, type: string | null, service: string | null}>({ loc: null, type: null, service: null });
+  // Bien survolé dans la liste : sa pastille est mise en avant sur la carte.
+  const [bienSurvoleId, setBienSurvoleId] = React.useState<string | null>(null);
+  // Sous 1024 px, liste et carte ne tiennent pas côte à côte : on bascule.
+  const [vue, setVue] = React.useState<"liste" | "carte">("liste");
+  // Sur téléphone, la barre de recherche (trois champs empilés) reste repliée
+  // en une pastille tant qu'on ne la demande pas : la liste garde la place.
+  const [barreOuverte, setBarreOuverte] = React.useState(false);
+  const grandEcran = React.useSyncExternalStore(
+    abonnerGrandEcran,
+    () => window.matchMedia(GRAND_ECRAN).matches,
+    () => false,
+  );
+  // La carte (et Google Maps) n'est montée que là où elle se voit.
+  const carteVisible = grandEcran || vue === "carte";
 
-  React.useEffect(() => {
-    if (selectedBien) {
-      // La cover connue est posée tout de suite pour éviter un trou visuel, puis
-      // la galerie complète arrive du serveur : deux états qu'aucun rendu ne
-      // peut dériver seul.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSelectedBienImages([selectedBien.image || "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=800&auto=format&fit=crop"]);
-      setCurrentImageIndex(0);
-      getBienWithImages(selectedBien.id).then(fullBien => {
-        if (fullBien && fullBien.images && fullBien.images.length > 0) {
-          setSelectedBienImages(fullBien.images);
-        }
-      });
-    }
-  }, [selectedBien]);
-
-  const nextImage = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setCurrentImageIndex(prev => (prev + 1) % selectedBienImages.length);
+  /** Retire les critères : la liste montre de nouveau tout le catalogue. */
+  const toutAfficher = () => {
+    setFilteredBiens(biens);
+    setHasSearched(false);
   };
 
-  const prevImage = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setCurrentImageIndex(prev => (prev - 1 + selectedBienImages.length) % selectedBienImages.length);
+  const fermerRecherche = () => {
+    setIsSearchModalOpen(false);
+    toutAfficher();
+    setSelectedBien(null);
+    setBienSurvoleId(null);
+    setVue("liste");
+    setBarreOuverte(false);
+  };
+
+  const ouvrirBien = (bien: BienPublicRow) => {
+    setBienSurvoleId(null);
+    setSelectedBien(bien);
+  };
+
+  const lancerRecherche = (params: URLSearchParams) => {
+    // La barre n'émet plus ?location= mais ?commune=<slug> /
+    // ?quartier=<id> : relire « location » revenait à ignorer
+    // purement et simplement le lieu choisi, et la valeur
+    // préfixée que l'ancien parcours guidé y déposait ne
+    // correspondait à aucune entrée d'ABIDJAN_LOCATIONS.
+    const communeSlug = params.get("commune");
+    const quartierId = params.get("quartier");
+    const typeVal = params.get("type");
+    const serviceVal = params.get("service");
+
+    // Normalize string helper
+    const normalize = (str: string | undefined | null) =>
+      (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+    const communeChoisie = communeSlug
+      ? communes.find((c) => c.slug === communeSlug)
+      : null;
+    const quartierChoisi = quartierId
+      ? quartiers.find((q) => String(q.id) === quartierId)
+      : null;
+
+    setLastSearchParams({
+      loc: quartierChoisi?.name ?? communeChoisie?.nom ?? null,
+      type: typeVal,
+      service: serviceVal,
+    });
+    setHasSearched(true);
+    setBarreOuverte(false);
+
+    const typeStr = normalize(typeVal);
+    const serviceStr = normalize(serviceVal).replace(/_/g, " ");
+
+    const filtered = biens.filter(b => {
+      let match = true;
+
+      // Localisation : on s'appuie sur les clés étrangères du
+      // bien, avec repli sur l'adresse texte pour ceux qui ne
+      // les portent pas encore. Le test inverse d'origine
+      // (`searchLoc.includes(ville)`) laissait passer tout
+      // bien dont `ville_commune` était vide.
+      if (quartierId) {
+        // Un quartier que la liste ne connaît pas ne doit
+        // pas faire disparaître le critère : sans ce test,
+        // la branche `else if` ne s'appliquait pas non plus
+        // et la modale rendait tout le catalogue.
+        if (!quartierChoisi) {
+          match = false;
+        } else if (b.quartier_id) {
+          match = match && String(b.quartier_id) === String(quartierChoisi.id);
+        } else {
+          const label = normalize(quartierChoisi.name);
+          const hay = normalize([b.address, b.ville_commune].filter(Boolean).join(" "));
+          match = match && !!label && hay.includes(label);
+        }
+      } else if (communeSlug) {
+        if (!communeChoisie) {
+          match = false;
+        } else if (b.commune_id) {
+          match = match && String(b.commune_id) === String(communeChoisie.id);
+        } else {
+          const label = normalize(communeChoisie.nom);
+          const hay = normalize([b.address, b.ville_commune].filter(Boolean).join(" "));
+          match = match && !!label && hay.includes(label);
+        }
+      }
+
+      // Égalité stricte sur le libellé normalisé, comme
+      // list-properties-section.tsx : les deux côtés
+      // viennent de types_bien / services_bien, et la
+      // comparaison par sous-chaîne faisait remonter un
+      // bien « Location meublée » sous le filtre
+      // « Location » — deux écrans, deux résultats.
+      if (typeStr) {
+        const dbType = normalize(b.types_bien?.name);
+        match = match && !!dbType && dbType === typeStr;
+      }
+
+      if (serviceStr) {
+        const dbService = normalize(b.services_bien?.name);
+        match = match && !!dbService && dbService === serviceStr;
+      }
+
+      return match;
+    });
+
+    setFilteredBiens(filtered);
+    setSelectedBien(null);
   };
 
   React.useEffect(() => {
@@ -312,7 +455,7 @@ export default function HeroSection({ communes = [], quartiers = [], types = [],
         </div>
       </section>
 
-      {/* Full Screen Search Modal (Airbnb Style) */}
+      {/* Fenêtre de recherche plein écran : les biens à gauche, la carte à droite. */}
       <AnimatePresence>
         {isSearchModalOpen && (
           <motion.div
@@ -328,411 +471,205 @@ export default function HeroSection({ communes = [], quartiers = [], types = [],
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               className="bg-white w-full h-full max-w-[1800px] rounded-[2rem] sm:rounded-[3rem] shadow-2xl overflow-hidden relative flex flex-col"
             >
-              {/* Modal Header & Filters */}
+              {/* En-tête et critères */}
               <div className="border-b border-stone-100 bg-white relative z-20">
-                <div className="flex items-center justify-between p-6 md:px-10 md:py-6">
+                <div className="flex items-center justify-between gap-4 px-5 pb-3 pt-4 md:px-10 md:py-6">
                   <div>
-                    <h2 className="text-2xl font-bold font-agate text-secondary">
+                    <h2 className="text-xl font-bold font-agate text-secondary md:text-2xl">
                       Trouvez votre bien idéal
                     </h2>
-                    <p className="text-sm text-stone-500 mt-1">
+                    <p className="mt-1 hidden text-sm text-stone-500 sm:block">
                       Affinez votre recherche et découvrez nos pépites.
                     </p>
                   </div>
                   <button
-                    onClick={() => { setIsSearchModalOpen(false); setHasSearched(false); }}
-                    className="h-12 w-12 rounded-full bg-stone-50 flex items-center justify-center text-stone-500 hover:bg-stone-200 transition-colors shrink-0"
+                    type="button"
+                    onClick={fermerRecherche}
+                    aria-label="Fermer la recherche"
+                    className="size-10 rounded-full bg-stone-50 flex items-center justify-center text-stone-500 hover:bg-stone-200 transition-colors shrink-0 md:size-12"
                   >
                     <X className="h-5 w-5" />
                   </button>
                 </div>
-                
-                <div className="px-6 md:px-10 pb-6">
-                  {/* Search Bar intercepting search to show local results */}
-                  {!selectedBien && (
-                    hasSearched ? (
-                      <div className="flex justify-center mt-2 animate-in fade-in slide-in-from-top-4 duration-300">
-                        <button
-                          onClick={() => setHasSearched(false)}
-                          className="w-full max-w-2xl bg-white rounded-full p-2.5 flex items-center justify-between shadow-lg border border-stone-200 hover:shadow-xl transition-all"
-                        >
-                          <div className="flex items-center gap-4 pl-2 overflow-hidden">
-                            <div className="bg-primary/10 text-primary p-2.5 rounded-full shrink-0">
-                              <Search className="h-4 w-4" />
-                            </div>
-                            <div className="flex flex-col items-start truncate">
-                              <span className="font-bold text-stone-700 text-[14px] truncate">
-                                {lastSearchParams.loc && lastSearchParams.loc !== "toute la ville" ? lastSearchParams.loc : "Toute la ville"}
-                              </span>
-                              <span className="text-xs text-stone-400 font-medium truncate">
-                                {lastSearchParams.type || "Tous les types"} • {lastSearchParams.service ? lastSearchParams.service.replace("_", " ") : "Tous les projets"}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="pr-4 text-xs font-bold text-primary shrink-0">Modifier</div>
-                        </button>
-                      </div>
-                    ) : (
-                      <HeroSearchBar communes={communes} quartiers={quartiers} types={types} services={services} facettes={facettes} onSearch={(params) => {
-                        // La barre n'émet plus ?location= mais ?commune=<slug> /
-                        // ?quartier=<id> : relire « location » revenait à ignorer
-                        // purement et simplement le lieu choisi, et la valeur
-                        // préfixée que l'ancien parcours guidé y déposait ne
-                        // correspondait à aucune entrée d'ABIDJAN_LOCATIONS.
-                        const communeSlug = params.get("commune");
-                        const quartierId = params.get("quartier");
-                        const typeVal = params.get("type");
-                        const serviceVal = params.get("service");
 
-                        // Normalize string helper
-                        const normalize = (str: string | undefined | null) =>
-                          (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-                        const communeChoisie = communeSlug
-                          ? communes.find((c) => c.slug === communeSlug)
-                          : null;
-                        const quartierChoisi = quartierId
-                          ? quartiers.find((q) => String(q.id) === quartierId)
-                          : null;
-
-                        setLastSearchParams({
-                          loc: quartierChoisi?.name ?? communeChoisie?.nom ?? null,
-                          type: typeVal,
-                          service: serviceVal,
-                        });
-                        setHasSearched(true);
-
-                        const typeStr = normalize(typeVal);
-                        const serviceStr = normalize(serviceVal).replace(/_/g, " ");
-
-                        const filtered = biens.filter(b => {
-                           let match = true;
-
-                           // Localisation : on s'appuie sur les clés étrangères du
-                           // bien, avec repli sur l'adresse texte pour ceux qui ne
-                           // les portent pas encore. Le test inverse d'origine
-                           // (`searchLoc.includes(ville)`) laissait passer tout
-                           // bien dont `ville_commune` était vide.
-                           if (quartierId) {
-                              // Un quartier que la liste ne connaît pas ne doit
-                              // pas faire disparaître le critère : sans ce test,
-                              // la branche `else if` ne s'appliquait pas non plus
-                              // et la modale rendait tout le catalogue.
-                              if (!quartierChoisi) {
-                                 match = false;
-                              } else if (b.quartier_id) {
-                                 match = match && String(b.quartier_id) === String(quartierChoisi.id);
-                              } else {
-                                 const label = normalize(quartierChoisi.name);
-                                 const hay = normalize([b.address, b.ville_commune].filter(Boolean).join(" "));
-                                 match = match && !!label && hay.includes(label);
-                              }
-                           } else if (communeSlug) {
-                              if (!communeChoisie) {
-                                 match = false;
-                              } else if (b.commune_id) {
-                                 match = match && String(b.commune_id) === String(communeChoisie.id);
-                              } else {
-                                 const label = normalize(communeChoisie.nom);
-                                 const hay = normalize([b.address, b.ville_commune].filter(Boolean).join(" "));
-                                 match = match && !!label && hay.includes(label);
-                              }
-                           }
-
-                           // Égalité stricte sur le libellé normalisé, comme
-                           // list-properties-section.tsx : les deux côtés
-                           // viennent de types_bien / services_bien, et la
-                           // comparaison par sous-chaîne faisait remonter un
-                           // bien « Location meublée » sous le filtre
-                           // « Location » — deux écrans, deux résultats.
-                           if (typeStr) {
-                              const dbType = normalize(b.types_bien?.name);
-                              match = match && !!dbType && dbType === typeStr;
-                           }
-
-                           if (serviceStr) {
-                              const dbService = normalize(b.services_bien?.name);
-                              match = match && !!dbService && dbService === serviceStr;
-                           }
-
-                           return match;
-                        });
-
-                        setFilteredBiens(filtered);
-                        setSelectedBien(null);
-                      }} />
-                    )
-                  )}
-                  
-                </div>
-              </div>
-
-              {/* Modal Body with Results (Airbnb Style) */}
-              <div className="flex-1 bg-stone-50 overflow-hidden flex flex-col lg:flex-row">
-                 {/* Properties Grid */}
-                 <div className="flex-1 h-full overflow-y-auto p-6 md:p-10 scrollbar-hide">
-                    <div id="mock-empty-state" className={cn("h-full flex-col items-center justify-center text-center text-stone-400 space-y-4", hasSearched || selectedBien ? "hidden" : "flex")}>
-                      <Search className="h-12 w-12 opacity-20" />
-                      <p className="text-lg font-medium">Sélectionnez vos critères et lancez la recherche</p>
-                    </div>
-
-                    <div id="mock-results-grid" className={cn("pb-32", hasSearched || selectedBien ? "block" : "hidden")}>
-                    {/* Selected Bien Detail View */}
-                    {selectedBien ? (
-                      <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-                        <button 
-                          onClick={() => { setSelectedBien(null); }}
-                          className="mb-6 flex items-center gap-2 text-stone-500 hover:text-primary transition-colors text-sm font-medium"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                          Retour aux résultats
-                        </button>
-                        
-                        <div className="flex flex-col gap-0 pb-40 relative">
-                          {/* Carousel Section */}
-                          <div className="w-full aspect-[4/3] max-h-[500px] rounded-3xl relative overflow-hidden group mb-8 shadow-sm">
-                            <AnimatePresence initial={false}>
-                              <motion.img
-                                key={currentImageIndex}
-                                src={selectedBienImages[currentImageIndex] || selectedBien.image || "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=800&auto=format&fit=crop"}
-                                alt={selectedBien.name ?? undefined}
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                transition={{ duration: 0.3 }}
-                                className="w-full h-full object-cover absolute inset-0"
-                              />
-                            </AnimatePresence>
-                            
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60"></div>
-                            
-                            <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm px-4 py-1.5 rounded-full text-xs font-bold text-secondary uppercase shadow-sm tracking-wider z-10">
-                              {selectedBien.services_bien?.name ?? "Service"}
-                            </div>
-                            
-                            {/* Carousel Controls */}
-                            {selectedBienImages.length > 1 && (
-                              <>
-                                <button onClick={prevImage} className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur-md text-secondary flex items-center justify-center hover:bg-white transition-colors z-10 shadow-lg">
-                                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                                </button>
-                                <button onClick={nextImage} className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur-md text-secondary flex items-center justify-center hover:bg-white transition-colors z-10 shadow-lg">
-                                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                                </button>
-                                
-                                <div className="absolute bottom-4 left-1/2 -translate-y-1/2 flex items-center gap-2 z-10 bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-full">
-                                  <span className="text-white text-xs font-medium">{currentImageIndex + 1} / {selectedBienImages.length}</span>
-                                </div>
-                              </>
-                            )}
-                          </div>
-                          
-                          {/* Flat Details Section */}
-                          <div className="px-2">
-                            {/* Header & Price */}
-                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-10">
-                              <div className="flex-1">
-                                <div className="text-primary font-bold text-xs mb-2 tracking-widest uppercase">{selectedBien.types_bien?.name ?? "Bien"}</div>
-                                <h2 className="text-3xl font-bold text-secondary font-agate leading-tight mb-3">
-                                  {selectedBien.name}
-                                </h2>
-                                <p className="text-stone-500 flex items-center gap-2 font-medium">
-                                  <MapPin className="w-4 h-4 text-primary" />
-                                  {/* `pays` est nullable : le gabarit littéral rendait
-                                      « Cocody, » sur un bien sans pays renseigné. */}
-                                  {[selectedBien.ville_commune, selectedBien.pays]
-                                    .map((part) => part?.trim())
-                                    .filter(Boolean)
-                                    .join(", ") || selectedBien.address || "Abidjan, CI"}
-                                </p>
-                              </div>
-                              <div className="text-left sm:text-right">
-                                {/* L'unité était choisie séparément du montant :
-                                    « Sur demande » se retrouvait suivi d'un
-                                    « / mois », et un tarif à la nuitée était
-                                    annoncé « Total ». Les deux sortent
-                                    désormais du même calcul. */}
-                                <div className="text-xs text-stone-500 font-bold mb-1 uppercase tracking-wider">Prix</div>
-                                <div className="text-2xl font-black text-primary">
-                                  {prixCompact(selectedBien)}
-                                </div>
-                                <div className="text-xs text-stone-400 mt-1 font-medium">
-                                  {prixSuffixe(selectedBien)}
-                                </div>
-                              </div>
-                            </div>
-                            
-                            {/* Features Row (No border cards) */}
-                            <div className="flex flex-wrap items-center gap-6 mb-10 pb-10 border-b border-stone-200">
-                              {selectedBien.chambre && (
-                                <div className="flex items-center gap-3">
-                                  <div className="w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center text-primary">
-                                    <Bed className="w-5 h-5" />
-                                  </div>
-                                  <div>
-                                    <div className="text-lg font-black text-secondary leading-none">{selectedBien.chambre}</div>
-                                    <div className="text-xs font-medium text-stone-500 uppercase">Chambres</div>
-                                  </div>
-                                </div>
-                              )}
-                              
-                              {selectedBien.salon && (
-                                <div className="flex items-center gap-3">
-                                  <div className="w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center text-primary">
-                                    <Sofa className="w-5 h-5" />
-                                  </div>
-                                  <div>
-                                    <div className="text-lg font-black text-secondary leading-none">{selectedBien.salon}</div>
-                                    <div className="text-xs font-medium text-stone-500 uppercase">Salons</div>
-                                  </div>
-                                </div>
-                              )}
-                              
-                              {selectedBien.salle_bains && (
-                                <div className="flex items-center gap-3">
-                                  <div className="w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center text-primary">
-                                    <Bath className="w-5 h-5" />
-                                  </div>
-                                  <div>
-                                    <div className="text-lg font-black text-secondary leading-none">{selectedBien.salle_bains}</div>
-                                    <div className="text-xs font-medium text-stone-500 uppercase">Salles d&apos;eau</div>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                            
-                            {/* Description */}
-                            <div className="mb-12">
-                              <h3 className="font-bold text-secondary text-xl mb-4">À propos de ce bien</h3>
-                              <p className="text-stone-600 leading-relaxed text-lg">
-                                {/* La description longue se saisit en markdown :
-                                    sans cette mise à plat, un « ## » de titre
-                                    s'afficherait tel quel dans l'aperçu. */}
-                                {selectedBien.short_description?.trim() ||
-                                  texteBrut(selectedBien.description) ||
-                                  "Aucune description détaillée n'est disponible pour ce bien d'exception pour le moment. Veuillez nous contacter pour plus d'informations."}
-                              </p>
-                            </div>
-                          </div>
-                          
-                          {/* Actions Section */}
-                          <div className="bg-white/90 backdrop-blur-md pt-4 pb-2 sticky bottom-0 z-10 mt-auto border-t border-stone-100/50">
-                            <div className="flex flex-col sm:flex-row items-center gap-3">
-                              <Link 
-                                href={`/properties/${selectedBien.id}`} 
-                                className="w-full sm:flex-1 bg-secondary text-white py-4 px-6 rounded-2xl font-bold text-center hover:bg-secondary/90 transition-all shadow-lg shadow-secondary/20 hover:shadow-secondary/40 flex items-center justify-center gap-2 group"
-                              >
-                                Découvrir ce bien
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform group-hover:translate-x-1"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                              </Link>
-                              <a 
-                                href={whatsappUrl || process.env.NEXT_PUBLIC_WHATSAPP_MESSAGE || "#"}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="w-full sm:w-auto bg-[#25D366] text-white py-4 px-8 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-[#20bd5a] transition-all shadow-lg shadow-[#25D366]/20 hover:shadow-[#25D366]/40"
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.82 9.82 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-                                Contacter
-                              </a>
-                            </div>
-                          </div>
-                        </div>
+                {/* Les critères s'effacent pendant l'aperçu d'un bien. */}
+                {!selectedBien && (
+                  <div className="px-5 pb-4 md:px-10 md:pb-6">
+                    {hasSearched ? (
+                      <div className="flex justify-center animate-in fade-in slide-in-from-top-4 duration-300">
+                        <ResumeCriteres
+                          lieu={lastSearchParams.loc && lastSearchParams.loc !== "toute la ville" ? lastSearchParams.loc : "Toute la ville"}
+                          detail={`${lastSearchParams.type || "Tous les types"} • ${lastSearchParams.service ? lastSearchParams.service.replace("_", " ") : "Tous les projets"}`}
+                          action="Modifier"
+                          onClick={() => {
+                            // La barre repart vide : la liste aussi repart
+                            // de tout le catalogue.
+                            toutAfficher();
+                            setBarreOuverte(true);
+                          }}
+                        />
                       </div>
                     ) : (
                       <>
-                      <div className="flex items-center justify-between mb-6">
-                        <h3 className="text-2xl font-bold font-agate text-secondary">Biens correspondants</h3>
-                        {!isLoadingBiens && <span className="text-sm font-semibold bg-stone-200 text-stone-600 px-3 py-1 rounded-full whitespace-nowrap shrink-0 ml-2">{filteredBiens.length} pépite(s)</span>}
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8 pb-20">
-                        {/* REAL DATA FROM DB */}
-                        {isLoadingBiens ? (
-                          <div className="col-span-full flex flex-col items-center justify-center p-10 text-stone-400">
-                            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
-                            <p>Chargement des biens...</p>
+                        {!barreOuverte && (
+                          <div className="flex justify-center md:hidden">
+                            <ResumeCriteres
+                              lieu="Toute la ville"
+                              detail="Tous les types • Tous les projets"
+                              action="Filtrer"
+                              onClick={() => setBarreOuverte(true)}
+                            />
                           </div>
-                        ) : filteredBiens.length === 0 ? (
-                          <div className="col-span-full text-center p-10 text-stone-500">
-                            Aucun bien ne correspond à vos critères.
-                          </div>
-                        ) : (
-                          filteredBiens.slice(0, 12).map((bien) => {
-                            const typeName = bien.types_bien?.name ?? "Bien";
-                            const serviceName = bien.services_bien?.name ?? "Service";
-                            // Le décompte de pièces se déduit des pièces saisies, pas
-                            // du rang de `types_bien` : tester `types_bien.id > 1`
-                            // masquait la mention pour le type dont l'identifiant
-                            // vaut 1, au hasard de l'ordre d'insertion de la table.
-                            const nbPieces = (bien.chambre ?? 0) + (bien.salon ?? 0);
-                            const pieces = nbPieces > 0 ? `${nbPieces} pièce${nbPieces > 1 ? "s" : ""}` : "";
-                            // `pays` est nullable : la concaténation littérale rendait
-                            // « Cocody, » sur un bien sans pays renseigné.
-                            const lieu = [bien.ville_commune, bien.pays]
-                              .map((part) => part?.trim())
-                              .filter(Boolean)
-                              .join(", ");
-                            const imageUrl = bien.image || "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=800&auto=format&fit=crop";
-                            // Le montant ET son unité, choisis ensemble : le
-                            // tarif à la nuitée d'un meublé n'est plus présenté
-                            // comme un prix sec, et l'absence de montant devient
-                            // « Sur demande » au lieu d'un « FCFA » orphelin.
-                            const prixVignette = prixPrincipal(bien);
-                            const priceText = prixVignette.surDemande
-                              ? "Prix sur demande"
-                              : `${prixCompact(bien)}${prixVignette.suffixe ? ` ${prixVignette.suffixe}` : ""}`;
-
-                            return (
-                              <div key={bien.id} onClick={() => setSelectedBien(bien)}>
-                                <div className="bg-white rounded-[2rem] p-3 shadow-md border border-stone-100 hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full">
-                                  <div className="w-full h-48 md:h-56 bg-stone-200 rounded-3xl mb-4 relative overflow-hidden">
-                                    {/* `bien.image` est saisi librement depuis
-                                        l'admin : l'hôte n'est pas garanti
-                                        figurer dans next.config.mjs, et
-                                        next/image échouerait au rendu. */}
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={imageUrl} alt={bien.name ?? undefined} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" />
-                                    <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-secondary uppercase">
-                                      {serviceName}
-                                    </div>
-                                  </div>
-                                  <div className="px-2 flex-1 flex flex-col">
-                                    <div className="flex items-start justify-between gap-2 mb-2">
-                                      <h4 className="font-bold text-secondary text-lg leading-tight line-clamp-1">
-                                        {`${typeName} ${bien.name ?? ""}`.trim()}
-                                      </h4>
-                                    </div>
-                                    <p className="text-stone-500 text-sm mb-4 line-clamp-1">
-                                      {lieu || bien.address || "Abidjan, CI"}
-                                    </p>
-                                    
-                                    <div className="mt-auto pt-4 border-t border-stone-100 flex items-center justify-between">
-                                      <p className="font-bold text-primary">{priceText}</p>
-                                      <div className="flex items-center gap-3 text-stone-400 text-xs font-medium">
-                                        {bien.chambre ? (
-                                          <>
-                                            <span>{bien.chambre} ch.</span>
-                                            <span className="w-1 h-1 rounded-full bg-stone-300"></span>
-                                          </>
-                                        ) : null}
-                                        <span>{pieces || "N/A"}</span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })
                         )}
-                      </div>
+                        <div className={cn(!barreOuverte && "hidden md:block")}>
+                          <HeroSearchBar communes={communes} quartiers={quartiers} types={types} services={services} facettes={facettes} onSearch={lancerRecherche} />
+                        </div>
                       </>
                     )}
-                 </div>
-                 </div>
+                  </div>
+                )}
+              </div>
 
-                 {/* Map Area */}
-                 <div className="hidden lg:block w-[40%] xl:w-[45%] h-full relative overflow-hidden bg-stone-100">
-                    <HeroMap biens={filteredBiens} selectedBien={selectedBien} onSelectBien={setSelectedBien} />
-                 </div>
+              {/* Corps : liste (ou aperçu du bien choisi) à gauche, carte à droite. */}
+              <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+                <div className={cn("min-h-0 flex-1 flex-col bg-white", vue === "carte" ? "hidden lg:flex" : "flex")}>
+                  {selectedBien ? (
+                    <RechercheApercuBien
+                      key={selectedBien.id}
+                      bien={selectedBien}
+                      onRetour={() => setSelectedBien(null)}
+                      onVoirCarte={() => setVue("carte")}
+                    />
+                  ) : (
+                    <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-24 pt-5 [scrollbar-width:thin] sm:px-8 lg:pb-10">
+                      {/* Les biens sont là dès l'ouverture : la recherche ne
+                          fait que resserrer la liste. */}
+                      <div className="mb-5 flex items-baseline justify-between gap-3">
+                        <h3 className="font-agate text-xl font-bold text-secondary sm:text-2xl">
+                          {hasSearched ? "Biens correspondants" : "Tous nos biens"}
+                        </h3>
+                        {!isLoadingBiens && filteredBiens.length > 0 && (
+                          <p className="shrink-0 text-sm font-medium text-stone-500">
+                            {filteredBiens.length} bien{filteredBiens.length > 1 ? "s" : ""}
+                          </p>
+                        )}
+                      </div>
+
+                      {isLoadingBiens ? (
+                        <ul className={GRILLE_BIENS} aria-busy="true" aria-label="Chargement des biens">
+                          {Array.from({ length: 6 }, (_, i) => (
+                            <li key={i} className="animate-pulse">
+                              <div className="aspect-[4/3] rounded-2xl bg-stone-200 sm:aspect-square" />
+                              <div className="mt-3 h-4 w-3/4 rounded bg-stone-200" />
+                              <div className="mt-2 h-3.5 w-1/2 rounded bg-stone-200" />
+                              <div className="mt-2 h-4 w-2/5 rounded bg-stone-200" />
+                            </li>
+                          ))}
+                        </ul>
+                      ) : filteredBiens.length === 0 ? (
+                        <div className="flex flex-col items-center px-4 py-16 text-center">
+                          <Search className="size-10 text-stone-300" aria-hidden="true" />
+                          {biens.length === 0 ? (
+                            <p className="mt-4 text-base font-semibold text-secondary">
+                              Aucun bien n&apos;est disponible pour le moment.
+                            </p>
+                          ) : (
+                            <>
+                              <p className="mt-4 text-base font-semibold text-secondary">
+                                Aucun bien ne correspond à ces critères
+                              </p>
+                              <p className="mt-1 text-sm text-stone-500">
+                                Élargissez la recherche ou parcourez tout le catalogue.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={toutAfficher}
+                                className="mt-5 rounded-full bg-secondary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-secondary/90"
+                              >
+                                Voir tous les biens
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      ) : (
+                        <ul className={GRILLE_BIENS}>
+                          {filteredBiens.map((bien) => (
+                            <li key={bien.id}>
+                              <RechercheCarteBien
+                                bien={bien}
+                                onOuvrir={() => ouvrirBien(bien)}
+                                onSurvol={(actif) => setBienSurvoleId(actif ? bien.id : null)}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Carte */}
+                <div
+                  className={cn(
+                    "relative min-h-0 bg-stone-100 lg:block lg:w-[40%] lg:flex-none xl:w-[45%]",
+                    vue === "carte" ? "flex-1" : "hidden",
+                  )}
+                >
+                  {carteVisible && (
+                    <div className="absolute inset-0">
+                      <HeroMap
+                        biens={filteredBiens}
+                        selectedBien={selectedBien}
+                        onSelectBien={ouvrirBien}
+                        bienMisEnAvantId={bienSurvoleId}
+                        compacte={!grandEcran}
+                      />
+                    </div>
+                  )}
+
+                  {/* Téléphone et tablette : le bien du marqueur touché, en
+                      bas de la carte. Sur grand écran, l'aperçu est à gauche. */}
+                  {selectedBien && vue === "carte" && (
+                    <div className="absolute inset-x-3 bottom-8 z-10 lg:hidden">
+                      <RechercheBienSurCarte
+                        bien={selectedBien}
+                        onOuvrir={() => setVue("liste")}
+                        onFermer={() => setSelectedBien(null)}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Bascule liste / carte, là où les deux ne tiennent pas côte à côte. */}
+                {(vue === "carte" || (!selectedBien && !isLoadingBiens && filteredBiens.length > 0)) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (vue === "carte") {
+                        setVue("liste");
+                        setSelectedBien(null);
+                      } else {
+                        setVue("carte");
+                      }
+                    }}
+                    className={cn(
+                      "absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-secondary px-5 py-3 text-sm font-semibold text-white shadow-xl transition-colors hover:bg-secondary/90 lg:hidden",
+                      vue === "carte" ? "top-4" : "bottom-5",
+                    )}
+                  >
+                    {vue === "carte" ? (
+                      <>
+                        <List className="size-4" aria-hidden="true" />
+                        Liste
+                      </>
+                    ) : (
+                      <>
+                        <IconeCarte className="size-4" aria-hidden="true" />
+                        Carte
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </motion.div>
           </motion.div>
