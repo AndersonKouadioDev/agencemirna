@@ -7,7 +7,6 @@ import ServicesBento from "@/components/landing/services-bento";
 import MotGeranteSection from "@/components/landing/mot-gerante-section";
 import NewsGuidesSection from "@/components/landing/news-guides-section";
 import CtaBannerSection from "@/components/landing/cta-banner-section";
-import CommunesSection from "@/components/landing/communes-section";
 import { getSiteContact } from "@/src/lib/site-contact";
 import TestimonialsSection from "@/components/landing/testimonials-section";
 import AnnouncementsSection from "@/components/landing/announcements-section";
@@ -56,23 +55,20 @@ export default async function Page() {
       <EmplacementPub cle="accueil-milieu" className="container mx-auto px-4 md:px-8 py-8" />
       <CategoriesSection types={refData.types} facettes={facettes} />
 
-      {/* 6. Quartiers Phares */}
-      <CommunesSection communes={communes} facettes={facettes} />
-
-      {/* 7. Expertise & Services Détaillés (Construction, Gestion...) */}
+      {/* 6. Expertise & Services Détaillés (Construction, Gestion...) */}
       <ServicesBento />
 
-      {/* 8. Le mot de la gérante : un visage avant les avis clients */}
+      {/* 7. Le mot de la gérante : un visage avant les avis clients */}
       <MotGeranteSection />
 
-      {/* 9. Preuve Sociale (Avis) */}
+      {/* 8. Preuve Sociale (Avis) */}
       <EmplacementPub cle="accueil-bas" className="container mx-auto px-4 md:px-8 py-8" />
       <TestimonialsSection testimonials={testimonials} />
 
-      {/* 10. Appel à l'action principal (Estimation / Leads) */}
+      {/* 9. Appel à l'action principal (Estimation / Leads) */}
       <CtaBannerSection />
 
-      {/* 11. Actualités & Guides (SEO & Engagement) */}
+      {/* 10. Actualités & Guides (SEO & Engagement) */}
       <NewsGuidesSection />
     </>
   );
