@@ -4,7 +4,7 @@ import type { SiteContact } from "@/src/lib/site-contact";
 import { estMeuble, estVente } from "@/src/lib/bien-nature";
 import { montantUtile, prixPrincipal } from "@/src/lib/bien-prix";
 
-import Motion from "@/components/motion";
+import { Apparition } from "@/components/apparition";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -177,7 +177,12 @@ export default function DescriptionSection({
     <section className="relative bg-[#FAF5EE] pt-32 sm:pt-40 pb-20">
        <div className="container mx-auto px-4 md:px-8 max-w-screen-xl">
          {/* HEADER */}
-         <Motion variant="verticalSlideIn">
+         {/* Titre, photo et prix sont ce qu'on vient voir : ils sortent
+             visibles du serveur. Leur entrée est une animation CSS, qui joue
+             dès le premier affichage sans attendre le JavaScript — l'ancienne
+             les laissait invisibles jusque-là, puis les faisait monter en
+             0,8 s. */}
+         <div className="animate-in fade-in slide-in-from-bottom-3 duration-400 motion-reduce:animate-none">
            <Link href="/properties" className="inline-flex items-center gap-2 text-stone-500 hover:text-primary transition-colors mb-8 font-medium">
              <ChevronLeft className="w-4 h-4" /> Retour aux propriétés
            </Link>
@@ -242,10 +247,13 @@ export default function DescriptionSection({
                )}
              </div>
            </div>
-         </Motion>
+         </div>
 
          {/* HERO IMAGE */}
-         <Motion variant="verticalSlideIn" animationParams={{ delay: 0.1 }}>
+         {/* Même mouvement que l'en-tête, mais sans fondu : la photo est le
+             plus grand élément de la page, elle doit se peindre aussitôt
+             chargée. */}
+         <div className="animate-in slide-in-from-bottom-3 duration-400 motion-reduce:animate-none">
            {/* `biens.image` est nullable : next/image bascule silencieusement en
                `unoptimized` pour une src vide et rend un <img src=""> sur un
                bloc de 400 à 600 px. On ne rend le visuel que s'il existe. */}
@@ -254,7 +262,7 @@ export default function DescriptionSection({
                <Image src={bien.image} alt={bien.name ?? ""} fill className="object-cover hover:scale-105 transition-transform duration-1000" preload fetchPriority="high" />
              )}
            </div>
-         </Motion>
+         </div>
 
          {/* MAIN CONTENT GRID */}
          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative">
@@ -274,7 +282,7 @@ export default function DescriptionSection({
                   qui rend « n'a rien à dire » vérifiable, plutôt que réparti
                   entre cinq conditions qu'il faut lire ensemble pour conclure. */}
               {caracteristiques.length > 0 && (
-                <Motion variant="verticalSlideIn">
+                <Apparition>
                   <div className="flex flex-wrap items-center gap-8 p-6 md:p-8 bg-white rounded-[24px] border border-stone-100 shadow-sm">
                     {caracteristiques.map(({ cle, libelle, valeur, Icone }) => (
                       <div key={cle} className="flex flex-col gap-1">
@@ -287,11 +295,11 @@ export default function DescriptionSection({
                       </div>
                     ))}
                   </div>
-                </Motion>
+                </Apparition>
               )}
 
               {/* Description */}
-              <Motion variant="verticalSlideIn">
+              <Apparition>
                 <h3 className="text-3xl font-agate font-bold text-secondary mb-6">À propos de ce bien</h3>
                 {/* Le champ se saisit maintenant en markdown depuis l'admin.
                     Injecté tel quel dans un `whitespace-pre-wrap`, un « ## »
@@ -304,7 +312,7 @@ export default function DescriptionSection({
                     source={bien.description || bien.short_description || ""}
                   />
                 </div>
-              </Motion>
+              </Apparition>
 
               {/* Aucun bloc « Commodités » : les 28 colonnes de `biens` ne
                   portent ni équipements ni stationnement. La liste qui se
@@ -317,7 +325,7 @@ export default function DescriptionSection({
               <PropertyVideo videoUrl={bien.lien_video} poster={bien.image} />
 
               {/* Map */}
-              <Motion variant="verticalSlideIn">
+              <Apparition>
                 <h3 className="text-3xl font-agate font-bold text-secondary mb-6 flex items-center gap-2">
                   <MapPinIcon className="h-8 w-8 text-primary" />
                   Localisation
@@ -330,7 +338,7 @@ export default function DescriptionSection({
                     address={bien.adresse_complete || bien.address || bien.ville_commune} 
                   />
                 </div>
-              </Motion>
+              </Apparition>
 
            </div>
 
@@ -343,16 +351,16 @@ export default function DescriptionSection({
                  inatteignable : on ne peut pas faire défiler ce qui est collé.
                  Ainsi la vidéo se lit à l'arrivée, puis laisse la place. */}
              {annonceVideo && (
-               <Motion variant="verticalSlideIn" animationParams={{ delay: 0.15 }}>
+               <Apparition>
                  <div className="mb-6">
                    <EncartVideoAnnonce annonce={annonceVideo} />
                  </div>
-               </Motion>
+               </Apparition>
              )}
              <div className="sticky top-32">
-                <Motion variant="verticalSlideIn" animationParams={{ delay: 0.2 }}>
+                <Apparition>
                   <PriceCard bien={bien} contact={contact} isMeuble={isMeuble} isVente={isVente} />
-                </Motion>
+                </Apparition>
              </div>
              {/* Sous le formulaire, hors du bloc collant : une pub ne doit pas
                  pousser le contact hors d'atteinte. Ne rend rien sans pub. */}
