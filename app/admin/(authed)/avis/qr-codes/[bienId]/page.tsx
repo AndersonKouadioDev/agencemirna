@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { ArrowLeft } from "lucide-react";
 import { listBiensPourQr, obtenirLienAvis } from "@/src/actions/admin/avis";
-import { AfficheAvis } from "@/components/avis/affiche-avis";
-import { ActionsAffiche } from "./actions-affiche";
+import { AfficheImprimable } from "./affiche-imprimable";
 
 export const metadata = { title: "Affiche QR code" };
 
 /**
  * Affiche à imprimer pour un logement : le QR code mène au formulaire d'avis.
- * À l'impression, seule l'affiche sort (le reste de l'admin est masqué).
+ * À l'impression, seule la feuille d'affiches sort (le reste de l'admin est
+ * masqué) : une, deux ou quatre affiches par feuille, au choix.
  */
 export default async function AfficheQrPage(props: {
   params: Promise<{ bienId: string }>;
@@ -38,7 +38,7 @@ export default async function AfficheQrPage(props: {
   });
 
   return (
-    <div className="space-y-6">
+    <div>
       <div className="print:hidden">
         <Link
           href="/admin/avis/qr-codes"
@@ -48,10 +48,9 @@ export default async function AfficheQrPage(props: {
           QR codes des logements
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">{bien.name ?? "Logement"}</h1>
-        <ActionsAffiche bienId={bienId} lien={lien.data} />
       </div>
 
-      <AfficheAvis nomBien={bien.name} svg={svg} />
+      <AfficheImprimable bienId={bienId} lien={lien.data} nomBien={bien.name} svg={svg} />
     </div>
   );
 }
