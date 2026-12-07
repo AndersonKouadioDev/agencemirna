@@ -4,6 +4,7 @@ import { ArrowRight, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { prixPrincipal } from "@/src/lib/bien-prix";
+import { nomBien, resumeBien, titreBien } from "@/src/lib/bien-resume";
 import { formatNumber } from "@/utils/formatNumber";
 
 export type FeaturedBien = {
@@ -96,26 +97,11 @@ export default function FeaturedProperties({
   );
 }
 
-/** « 2 chambres · 2 sdb · 4 pers. », ou la surface pour un terrain. */
-function resume(bien: FeaturedBien): string {
-  const morceaux: string[] = [];
-  if (bien.chambre) morceaux.push(`${bien.chambre} chambre${bien.chambre > 1 ? "s" : ""}`);
-  if (bien.salle_bains) morceaux.push(`${bien.salle_bains} sdb`);
-  if (bien.capacity) morceaux.push(`${bien.capacity} pers.`);
-  if (morceaux.length === 0 && bien.area) morceaux.push(`${formatNumber(bien.area)} m²`);
-  return morceaux.join(" · ");
-}
-
 function CarteBien({ bien, note }: { bien: FeaturedBien; note?: NoteBien }) {
   const prix = prixPrincipal(bien);
-  const lieu = bien.communes?.nom?.trim() || bien.ville_commune?.trim() || null;
-  const titre =
-    [bien.types_bien?.name?.trim(), lieu].filter(Boolean).join(" · ") ||
-    bien.name?.trim() ||
-    "Bien immobilier";
-  // Le nom ne se répète pas quand il sert déjà de titre.
-  const nom = bien.name?.trim() && bien.name.trim() !== titre ? bien.name.trim() : null;
-  const pieces = resume(bien);
+  const titre = titreBien(bien);
+  const nom = nomBien(bien, titre);
+  const pieces = resumeBien(bien);
 
   return (
     <Link
