@@ -55,8 +55,12 @@ export function PlancheAffiches({
           "mx-auto grid w-full overflow-hidden rounded-2xl bg-white shadow-surface",
           paysage ? "aspect-[297/210] max-w-2xl" : "aspect-[210/297]",
           !paysage && (parFeuille === 1 ? "max-w-md" : "max-w-lg"),
-          // À l'impression, la planche est la feuille elle-même.
-          "print:fixed print:inset-0 print:mx-0 print:aspect-auto print:max-w-none print:rounded-none print:shadow-none",
+          // À l'impression, la planche est la feuille elle-même : elle se cale
+          // sur la première page (aucun parent n'est positionné). Surtout pas
+          // `fixed` : Chrome rogne alors le bas de la feuille d'autant de
+          // pixels que la page a été défilée avant d'imprimer — les textes
+          // des affiches du bas disparaissaient.
+          "print:absolute print:inset-0 print:mx-0 print:aspect-auto print:max-w-none print:rounded-none print:shadow-none",
         )}
         style={{
           gridTemplateColumns: `repeat(${colonnes}, minmax(0, 1fr))`,
