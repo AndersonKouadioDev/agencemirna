@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { ArrowLeft } from "lucide-react";
 import { listBiensPourQr, obtenirLienAvis } from "@/src/actions/admin/avis";
+import { AfficheAvis } from "@/components/avis/affiche-avis";
 import { ActionsAffiche } from "./actions-affiche";
 
 export const metadata = { title: "Affiche QR code" };
@@ -34,7 +34,7 @@ export default async function AfficheQrPage(props: {
     type: "svg",
     margin: 1,
     errorCorrectionLevel: "M",
-    color: { dark: "#1f1208", light: "#ffffff" },
+    color: { dark: "#1b3c35", light: "#ffffff" },
   });
 
   return (
@@ -51,36 +51,7 @@ export default async function AfficheQrPage(props: {
         <ActionsAffiche bienId={bienId} lien={lien.data} />
       </div>
 
-      {/* Affiche (format A5 portrait à l'impression) */}
-      <section className="mx-auto max-w-md rounded-3xl border border-stone-200 bg-white p-10 text-center shadow-sm print:max-w-none print:rounded-none print:border-0 print:shadow-none">
-        <Image
-          src="/images/logo.png"
-          alt="Agence Mirna"
-          width={140}
-          height={40}
-          className="mx-auto h-auto w-32"
-        />
-        <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-primary">
-          Votre avis compte
-        </p>
-        <h2 className="mt-2 font-agate text-3xl font-bold text-secondary leading-tight">
-          Comment se passe votre séjour ?
-        </h2>
-        <div
-          className="mx-auto mt-8 w-64 [&_svg]:h-auto [&_svg]:w-full"
-          aria-label="QR code vers le formulaire d'avis"
-          role="img"
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
-        <p className="mt-6 text-sm leading-relaxed text-neutral-600">
-          Scannez ce code avec l&apos;appareil photo de votre téléphone et
-          laissez-nous une note en une minute.
-        </p>
-        <p className="mt-6 text-xs text-neutral-400">
-          {bien.name} · agencemirna.com
-        </p>
-      </section>
+      <AfficheAvis nomBien={bien.name} svg={svg} />
     </div>
   );
 }

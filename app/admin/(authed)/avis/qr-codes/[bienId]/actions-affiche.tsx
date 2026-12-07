@@ -44,7 +44,7 @@ export function ActionsAffiche({ bienId, lien }: { bienId: string; lien: string 
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => window.print()}>
           <Printer className="h-4 w-4" />
-          Imprimer l&apos;affiche
+          Imprimer ou enregistrer en PDF
         </Button>
         <Button variant="outline" onClick={copier}>
           <Copy className="h-4 w-4" />
